@@ -762,7 +762,8 @@ body.sidebar-collapsed .sidebar-collapse{right:-4px;top:4px}
 .brand-name{display:block;margin:0 auto;color:#f4f7f5;font:800 21px/1.1 Manrope,Arial,sans-serif;letter-spacing:-.7px;text-align:center}
 .mobile-brand-name{display:block;flex:0 0 auto;color:#fff;font:800 12px/1 Manrope,Arial,sans-serif;letter-spacing:-.2px}
 body.sidebar-collapsed .brand-name{font-size:0;width:28px;height:28px;border-radius:8px;background:#1a777a}
-@media(min-width:768px){body{zoom:.85}}
+@media(min-width:768px){body{zoom:.9}}
+.dashboard-sales-metrics{margin-bottom:14px}
 @media(max-width:767px){body{zoom:1}.mobile-brand-name{font-size:11px}}
 @media(max-width:420px){.pending-toolbar{grid-template-columns:1fr}.pending-toolbar>.button,.pending-summary{grid-column:1}.pending-summary{display:grid;grid-template-columns:1fr}.pending-item-head{align-items:flex-start;flex-direction:column}.pending-item dl,.daily-close-grid{grid-template-columns:1fr}.pending-actions,.pending-owner{align-items:stretch;flex-direction:column}.pending-actions .button,.pending-owner .button{width:100%}}
 @media(min-width:768px){#purchase-order-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
