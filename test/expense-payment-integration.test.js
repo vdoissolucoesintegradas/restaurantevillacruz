@@ -35,6 +35,8 @@ test('notas e pagamentos: dinheiro baixa caixa, débito baixa banco, falhas reve
  const cardPaid=await create({settlement_source:'bank',bank_account_id:'bank',payment_method:method.result.id,request_key:'credit_001'});assert.equal(cardPaid.body.status,'paid');assert.equal((await db.query('SELECT card_brand FROM expense_payments WHERE id=$1',[cardPaid.body.payment.payment_id])).rows[0].card_brand,'Mastercard');
  for(const [name,key] of [['Boleto','boleto_001'],['Cartão de crédito','credit_002']]){const paid=await create({settlement_source:'bank',bank_account_id:'bank',payment_method:name,request_key:key});assert.equal(paid.body.status,'paid');assert.equal((await db.query('SELECT count(*)::int n FROM cash_movements WHERE expense_id=$1',[paid.body.id])).rows[0].n,0);const invalid=await create({settlement_source:'cash',payment_method:name});assert.equal(invalid.status,400);}
 
+ // The test freezes localToday at 17/11 while real Date.now() keeps advancing.
+ await db.exec("UPDATE cash_movements SET occurred_at='2026-11-17 12:00:00-03' WHERE expense_id IS NOT NULL");
  let cashHandler;const cashStart=source.indexOf("app.get('/api/cash',"),cashEnd=source.indexOf('\n',cashStart);
  vm.runInNewContext(source.slice(cashStart,cashEnd),{pool:db,validDate,localToday:()=>today,routeUnit:async()=>({id:'u'}),cashOnHand:async()=>({cents:'82500',source:'open',carried_cents:'0'}),fail:(res,status,message)=>res.status(status).json({error:message}),app:{get:(url,h)=>cashHandler=h}});
  let cashResult;await cashHandler({query:{from:today,to:today}},{json:value=>cashResult=value},e=>{throw e;});assert.equal(cashResult.period_summary.expense_payment_cents,'17500');assert.equal(cashResult.period_summary.outflow_cents,'17500');assert.equal(cashResult.balance_cents,'82500');

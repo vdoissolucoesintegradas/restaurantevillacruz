@@ -74,7 +74,11 @@ async function launchApp({ role = 'owner', now = null, sales = [], cash = null, 
     else if (String(url).startsWith('/api/management/command')) data = { snapshot: { business_date: '2026-10-15', sales: { entries: 0, amount_cents: '0', channels: 0 }, pending_receipts: { entries: 0, amount_cents: '0' }, open_cash: null, cash_closures: { entries: 0, absolute_difference_cents: '0' }, unclassified_expenses: 1 }, closure: null, day_status: 'open', data_quality: { sales: 'missing', dre: 'partial', receipts: 'settled_or_not_applicable' }, pending: { total: 2, critical: 1, in_progress: 0 }, updated_at: '2026-10-15T15:00:00Z' };
     else if (String(url).startsWith('/api/management/pending')) data = pending || [{ id: 'p1', item_type: 'missing_sales', severity: 'high', title: 'Faturamento não informado', detail: 'Dado ausente, não é zero.', origin_page: 'sales', assigned_to: null, due_on: '2026-10-15', status: 'open', events: [{ event_type: 'opened', from_status: null, to_status: 'open', note: 'Detectada pelo sistema.', created_at: '2026-10-15T12:00:00Z', created_by_name: 'Ana' }] }];
     else if (String(url).startsWith('/api/cash/discrepancies')) data = { rows: [], summary: { closures_with_difference: 0, positive_count: 0, positive_cents: '0', negative_count: 0, negative_cents: '0', absolute_cents: '0', net_cents: '0', opening_breaks: 0, opening_net_cents: '0' }, limits: null, alert: false, limited: false };
+    else if (String(url).startsWith('/api/cash/daily-closures')) data = { days: [] };
     else if (String(url).startsWith('/api/cash')) data = cash || { movements: [], open_session: null, balance_cents: '0' };
+    else if (String(url).startsWith('/api/waste/dishes')) data = [];
+    else if (String(url).startsWith('/api/products')) data = [];
+    else if (String(url).startsWith('/api/launch-responsibles')) data = [];
     else if (String(url).startsWith('/api/reports/run')) data = { title: 'Movimentações de estoque', columns: ['data', 'produto'], rows: reportRows, filters: {}, limited: false };
     else if (String(url).startsWith('/api/bank/flow')) data = flowFixture;
     else if (String(url).startsWith('/api/bank/accounts')) data = flowFixture.accounts;
