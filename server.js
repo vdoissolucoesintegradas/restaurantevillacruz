@@ -1245,6 +1245,7 @@ async function bootstrap() {
   if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32 || process.env.SESSION_SECRET.startsWith('generate-a-unique')) throw new Error('Configure SESSION_SECRET como um segredo aleatório único com pelo menos 32 caracteres.');
   dummyPasswordHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12);
   await migrate();
+  console.log(JSON.stringify({event:'operational_reset_configuration',flag_present:Boolean(process.env.VILLA_CRUZ_RESET_ONCE),volume_present:Boolean(process.env.RAILWAY_VOLUME_MOUNT_PATH)}));
   if(process.env.VILLA_CRUZ_RESET_ONCE){
     const result=await resetOperationalDataOnce(pool,process.env.VILLA_CRUZ_RESET_ONCE,process.env.UPLOAD_DIR||path.join(__dirname,'data','uploads'));
     console.log(JSON.stringify({event:'operational_reset',id:result.id||process.env.VILLA_CRUZ_RESET_ONCE,already_done:result.alreadyDone,counts:result.counts,backup_sha256:result.sha256||null,archived_assets:result.archivedAssets||0,missing_assets:result.missingAssets||0,archive_errors:result.archiveErrors||0}));
