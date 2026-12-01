@@ -48,7 +48,7 @@
   const roleCan = (...roles) => roles.includes(state.user?.role);
   const can = key => Array.isArray(state.user?.permissions) && state.user.permissions.includes(key);
   const pageLabels = {reconciliation:'Conferência',overview:'Visão geral',sales:'CMV',breakages:'Lançamento de quebras',inventory:'Estoque','inventory-costs':'Custos por fornecedor','inventory-waste':'Desperdício',suppliers:'Fornecedores',purchases:'Pedidos de compra',attachments:'Documentos',expenses:'Lançamento de notas',cash:'Lançamento de caixa',banks:'Bancos',flow:'Fluxo financeiro',dre:'Gerencial',reports:'Gerencial relatórios','report-all':'Todos relatórios',import:'Importar Excel',audit:'Auditoria','product-audit':'Auditoria de produtos',users:'Usuários',settings:'Configurações'};
-  const pageSections = {reconciliation:'Relatórios',overview:'Início',inventory:'Operação','inventory-costs':'Operação','inventory-waste':'Operação',suppliers:'Operação',purchases:'Operação',sales:'Relatórios',breakages:'Financeiro',expenses:'Financeiro',cash:'Financeiro',banks:'Financeiro',flow:'Relatórios',dre:'Financeiro',reports:'Relatórios','report-all':'Relatórios',import:'Administração',attachments:'Administração',audit:'Administração','product-audit':'Administração',users:'Administração',settings:'Administração'};
+  const pageSections = {reconciliation:'Relatórios',overview:'Início',inventory:'Operação','inventory-costs':'Operação','inventory-waste':'Financeiro',suppliers:'Operação',purchases:'Operação',sales:'Relatórios',breakages:'Financeiro',expenses:'Financeiro',cash:'Financeiro',banks:'Financeiro',flow:'Relatórios',dre:'Financeiro',reports:'Relatórios','report-all':'Relatórios',import:'Administração',attachments:'Administração',audit:'Administração','product-audit':'Administração',users:'Administração',settings:'Administração'};
   const navPermission = {reconciliation:'reconciliation.view',overview:'overview.view',sales:'sales.view',breakages:'expenses.view',inventory:'inventory.view','inventory-costs':'inventory.view','inventory-waste':'inventory.view',suppliers:'suppliers.view',purchases:'purchases.view',expenses:'expenses.view',cash:'cash.view',banks:'banks.view',flow:'banks.view',attachments:'attachments.view',dre:'dre.view',reports:'reports.view','report-all':'reports.view',import:'import.use',audit:'audit.view','product-audit':'audit.view',settings:'settings.manage'};
   state.path = {open: '', submit: ''};
   // Caminho que o usuário fez, no texto da própria tela: "Financeiro › Despesas e notas › Registrar despesa › Salvar"
@@ -56,7 +56,7 @@
   const cleanLabel = text => String(text || '').replace(/[＋+⇧⇄↗↪✎✕×]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80);
   function applyNavPermissions(){
     const items = $$('#navigation .nav-item');
-    const compactHidden=['inventory','inventory-costs','inventory-waste','suppliers','purchases','product-audit'];
+    const compactHidden=['inventory','inventory-costs','suppliers','purchases','product-audit'];
     items.forEach(b => { const page = b.dataset.page, key = navPermission[page]; b.classList.toggle('hidden', compactHidden.includes(page) || !(page === 'users' ? state.user.role === 'admin' : !key || can(key))); });
     const nav = document.getElementById('navigation');
     if (!nav || !nav.children) return;

@@ -8,6 +8,7 @@ const bcrypt = require('bcryptjs');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const multer = require('multer');
+const { resetOperationalDataOnce } = require('./operational-reset');
 const ExcelJS = require('exceljs');
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
@@ -1244,6 +1245,10 @@ async function bootstrap() {
   if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32 || process.env.SESSION_SECRET.startsWith('generate-a-unique')) throw new Error('Configure SESSION_SECRET como um segredo aleatório único com pelo menos 32 caracteres.');
   dummyPasswordHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12);
   await migrate();
+  if(process.env.VILLA_CRUZ_RESET_ONCE){
+    const result=await resetOperationalDataOnce(pool,process.env.VILLA_CRUZ_RESET_ONCE,process.env.UPLOAD_DIR||path.join(__dirname,'data','uploads'));
+    console.log(JSON.stringify({event:'operational_reset',id:result.id||process.env.VILLA_CRUZ_RESET_ONCE,already_done:result.alreadyDone,counts:result.counts,backup_sha256:result.sha256||null,archived_assets:result.archivedAssets||0,missing_assets:result.missingAssets||0,archive_errors:result.archiveErrors||0}));
+  }
   await pool.query(`INSERT INTO business_units(id,name) VALUES('villa-cruz','Villa Cruz') ON CONFLICT(id) DO NOTHING`);
   const paymentMethodDefaults=[['Dinheiro',false],['Pix',false],['Cartão de crédito',true],['Cartão de débito',true],['Cartão alimentação',true]];
   for(const [name,feeApplicable] of paymentMethodDefaults)await pool.query(`INSERT INTO payment_methods(id,unit_id,name,fee_applicable) SELECT gen_random_uuid()::text,u.id,$1,$2 FROM business_units u WHERE NOT EXISTS(SELECT 1 FROM payment_methods p WHERE p.unit_id=u.id AND lower(p.name)=lower($1))`,[name,feeApplicable]);
