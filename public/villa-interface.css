@@ -432,21 +432,21 @@ html .login-screen .login-privacy {
 
 /* Fixed Villa Cruz palette and responsive dashboard layout. */
 html[data-theme="light"] {
-  --user-page: #f6f5f1;
+  --user-page: #efeee8;
   --user-panel: #fff;
-  --user-nav: #192851;
-  --user-accent: #29499a;
-  --theme-page: #f6f5f1 !important;
+  --user-nav: #192a71;
+  --user-accent: #192a71;
+  --theme-page: #efeee8 !important;
   --paper: var(--theme-page) !important;
   --theme-nav: var(--user-nav);
   --theme-nav-text: #fff;
-  --theme-nav-muted: #dae3f8;
+  --theme-nav-muted: #e1e7fb;
   --theme-header: #fff;
   --theme-accent-text: #fff;
   --villa-action: var(--user-accent);
-  --villa-action-hover: #203976;
+  --villa-action-hover: #263b86;
   --villa-radius: 14px;
-  --progress-color-1: #29499a;
+  --progress-color-1: #192a71;
   --progress-color-2: #168574;
   --progress-color-3: #7454a5;
   --progress-color-4: #9c6619;
@@ -465,12 +465,12 @@ html[data-theme="light"] .sidebar :is(.nav-group-toggle, .nav-subgroup-toggle, .
 
 html[data-theme="light"] .sidebar :is(.nav-item, .nav-group-toggle, .nav-subgroup-toggle):hover,
 html[data-theme="light"] .sidebar .nav-group[open] > .nav-group-toggle {
-  background: #273963 !important;
+  background: #304582 !important;
   color: #fff !important;
 }
 
 html[data-theme="light"] :is(#logout-button-top, #mobile-logout, #logout-button) {
-  background: #263963;
+  background: #263b7e;
   border-color: #58709d;
   color: #fff !important;
 }
@@ -492,7 +492,7 @@ html[data-theme="light"] :is(#logout-button-top, #mobile-logout, #logout-button)
 html[data-theme="light"] .overview-page-title h1 {
   font-size: clamp(27px, 3.4vw, 43px);
   line-height: 1.12;
-  color: #192851 !important;
+  color: #192a71 !important;
   overflow-wrap: anywhere;
 }
 
@@ -571,7 +571,7 @@ html[data-theme="light"] .overview-page-title h1 {
 }
 
 html[data-theme="light"] #page-content .buy-sell-period-card {
-  background: #f2f6ff !important;
+  background: linear-gradient(145deg, #fff 0%, #e1f3fb 48%, #b1c1ee 100%) !important;
   border-color: #d7e1f1;
 }
 
@@ -611,7 +611,7 @@ html[data-theme="light"] #page-content .dashboard-layout .kpi-top {
   padding: 4px 8px;
   border: 1px solid #58709d;
   border-radius: 8px;
-  background: #263963;
+  background: #263b7e;
   color: #fff;
 }
 
@@ -648,22 +648,22 @@ html[data-theme="light"] #page-content .dashboard-layout .kpi-top {
 html[data-theme="dark"] {
   --user-page: #111827;
   --user-panel: #1c2639;
-  --user-nav: #152349;
+  --user-nav: #172762;
   --user-accent: #3e61ad;
   --theme-page: #111827 !important;
   --theme-panel: #1c2639 !important;
-  --theme-nav: #152349 !important;
+  --theme-nav: #172762 !important;
   --theme-header: #18233a !important;
   --theme-soft: #253653 !important;
   --theme-control: #172238 !important;
   --theme-border: #435572 !important;
   --theme-text: #f2f6ff !important;
   --theme-muted: #b9c9e2 !important;
-  --theme-nav-muted: #dae3f8;
+  --theme-nav-muted: #e1e7fb;
   --ink: var(--theme-text) !important;
   --muted: var(--theme-muted) !important;
-  --villa-action: #3457a5;
-  --villa-action-hover: #294687;
+  --villa-action: #30478c;
+  --villa-action-hover: #3c55a0;
   --villa-radius: 14px;
   --progress-color-1: #7fa4f4;
   --progress-color-2: #50c7b3;
@@ -677,10 +677,30 @@ html[data-theme="dark"] #page-content .overview-page-title h1 {
 }
 
 html[data-theme="dark"] #page-content .buy-sell-period-card {
-  background: #223452 !important;
+  background: linear-gradient(145deg, #263753 0%, #243b5e 52%, #293f77 100%) !important;
   border-color: #435572;
 }
 
 html[data-theme="dark"] :is(.sidebar .profile-text strong, .app-topbar #topbar-user, #page-content .dashboard-layout .kpi-top) {
   color: var(--theme-text) !important;
+}
+
+/* Blue feature cards from the Villa Cruz dashboard reference. */
+html[data-theme] #page-content :is(.dashboard-sales-metrics, [data-dashboard-block="monthly-sales"]) {
+  background: linear-gradient(155deg, #1a2c74 0%, #172357 52%, #11183e 100%) !important;
+  border-color: #283a7c;
+}
+
+html[data-theme] #page-content :is(.dashboard-sales-metrics, [data-dashboard-block="monthly-sales"]) :is(h2, p, .mini-kpi, .mini-kpi strong, .kpi-top, .kpi-value, .kpi-foot, .kpi-icon) {
+  color: #f6f7ff !important;
+}
+
+html[data-theme] #page-content .dashboard-sales-metrics .mini-kpi,
+html[data-theme] #page-content [data-dashboard-block="monthly-sales"] .kpi-icon {
+  background: #34467e !important;
+  border-color: #536298;
+}
+
+html[data-theme] .sidebar :is(#navigation .nav-item, #navigation .nav-icon, #navigation .nav-label, #navigation .nav-group-toggle, #navigation .nav-subgroup-toggle, #navigation .nav-group-title, .brand-name, .brand-caption, .profile-text, .profile-text strong, .profile-text small, .version-label) {
+  color: #fff !important;
 }
