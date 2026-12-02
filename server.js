@@ -207,6 +207,30 @@ app.get('/api/auth/me', requireAuth, async (req, res, next) => {
     res.json({ user: { ...req.session.user, role: me.role || req.session.user.role, appearance: me.appearance || {}, permissions: [...permissions.effectivePermissions(me.role || req.session.user.role, me.permissions)] }, units: units.rows, csrf: req.session.csrf });
   } catch (e) { next(e); }
 });
+app.patch('/api/auth/color-mode', requireAuth, async (req, res, next) => {
+  try {
+    const mode = req.body?.mode;
+    if (mode !== 'light' && mode !== 'dark') return fail(res, 400, 'Selecione Claro ou Escuro.');
+    await pool.query(
+      "UPDATE users SET appearance=jsonb_set(COALESCE(appearance,'{}'::jsonb),'{mode}',to_jsonb($1::text)),updated_at=now() WHERE id=$2",
+      [mode, req.session.user.id]
+    );
+    res.json({ mode });
+  } catch (e) { next(e); }
+});
+app.patch('/api/auth/zoom', requireAuth, async (req, res, next) => {
+  try {
+    const zoom = req.body?.zoom;
+    if (!Number.isInteger(zoom) || zoom < 75 || zoom > 110 || zoom % 5 !== 0) {
+      return fail(res, 400, 'Escolha um zoom entre 75% e 110%, em passos de 5%.');
+    }
+    await pool.query(
+      "UPDATE users SET appearance=jsonb_set(COALESCE(appearance,'{}'::jsonb),'{zoom}',to_jsonb($1::integer)),updated_at=now() WHERE id=$2",
+      [zoom, req.session.user.id]
+    );
+    res.json({ zoom });
+  } catch (e) { next(e); }
+});
 app.patch('/api/auth/appearance', requireAuth, async (req, res, next) => {
   try {
     const appearance=req.body?.appearance;
@@ -233,7 +257,7 @@ app.patch('/api/auth/appearance', requireAuth, async (req, res, next) => {
       }
     }
     const value={mode,preset,accent,nav,...(Object.keys(colors).length?{colors}:{}),...(progressColors?{progressColors}:{})};
-    await pool.query('UPDATE users SET appearance=$1::jsonb,updated_at=now() WHERE id=$2',[JSON.stringify(value),req.session.user.id]);
+ 
     res.json({appearance:value});
   } catch(e){next(e);}
 });

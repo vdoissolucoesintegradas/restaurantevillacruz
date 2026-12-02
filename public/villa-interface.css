@@ -429,3 +429,258 @@ html .login-screen .login-privacy {
   #login-screen .login-card { grid-column: 1; grid-row: 1; }
   .login-showcase { grid-row: 2; }
 }
+
+/* Fixed Villa Cruz palette and responsive dashboard layout. */
+html[data-theme="light"] {
+  --user-page: #f6f5f1;
+  --user-panel: #fff;
+  --user-nav: #192851;
+  --user-accent: #29499a;
+  --theme-page: #f6f5f1 !important;
+  --paper: var(--theme-page) !important;
+  --theme-nav: var(--user-nav);
+  --theme-nav-text: #fff;
+  --theme-nav-muted: #dae3f8;
+  --theme-header: #fff;
+  --theme-accent-text: #fff;
+  --villa-action: var(--user-accent);
+  --villa-action-hover: #203976;
+  --villa-radius: 14px;
+  --progress-color-1: #29499a;
+  --progress-color-2: #168574;
+  --progress-color-3: #7454a5;
+  --progress-color-4: #9c6619;
+}
+
+html[data-theme="light"] .sidebar :is(.brand-name, .brand-caption, .sidebar-collapse, .nav-item, .nav-label, .nav-group-toggle, .nav-subgroup-toggle, .profile-text, .profile-text small, .version-label),
+html[data-theme="light"] .sidebar .nav-group > .nav-item .nav-icon {
+  color: var(--theme-nav-muted) !important;
+}
+
+html[data-theme="light"] .sidebar :is(.nav-group-toggle, .nav-subgroup-toggle, .nav-group > .nav-item) {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none;
+}
+
+html[data-theme="light"] .sidebar :is(.nav-item, .nav-group-toggle, .nav-subgroup-toggle):hover,
+html[data-theme="light"] .sidebar .nav-group[open] > .nav-group-toggle {
+  background: #273963 !important;
+  color: #fff !important;
+}
+
+html[data-theme="light"] :is(#logout-button-top, #mobile-logout, #logout-button) {
+  background: #263963;
+  border-color: #58709d;
+  color: #fff !important;
+}
+
+html[data-theme="light"] :is(#logout-button-top, #mobile-logout, #logout-button):hover {
+  background: #344e82;
+}
+
+html[data-theme="light"] :is(#logout-button-top, #mobile-logout, #logout-button) span {
+  color: inherit !important;
+}
+
+.overview-page-heading {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "title" "toolbar";
+  gap: 14px;
+}
+
+html[data-theme="light"] .overview-page-title h1 {
+  font-size: clamp(27px, 3.4vw, 43px);
+  line-height: 1.12;
+  color: #192851 !important;
+  overflow-wrap: anywhere;
+}
+
+.overview-page-heading .overview-toolbar {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+}
+
+.overview-page-heading .overview-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.overview-page-heading .overview-toolbar :is(.button, #overview-date) {
+  min-height: 40px;
+  max-width: 100%;
+  padding: 7px 10px;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.overview-page-heading .overview-toolbar .button {
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.overview-page-heading .overview-toolbar .overview-date-filter {
+  display: flex;
+  width: auto;
+  max-width: 100%;
+  flex: 0 1 auto;
+  margin: 0;
+  font-size: 13px;
+}
+
+.overview-page-heading .overview-toolbar .heading-actions {
+  margin: 0;
+}
+
+#page-content :is(.daily-close-grid, .monthly-breakages-values, .buy-sell-period-breakdown) > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#page-content .dashboard-layout :is(.kpi-value, .kpi-top, .kpi-foot) {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+#page-content .dashboard-layout .kpi-value {
+  font-size: clamp(18px, 8.5cqw, 27px);
+}
+
+#page-content .monthly-breakages-values strong {
+  font-size: clamp(16px, 1.5vw, 22px);
+  line-height: 1.2;
+}
+
+@media (max-width: 767px) {
+  .overview-page-heading .overview-quick-actions {
+    display: grid;
+    flex-basis: 100%;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  }
+
+  .overview-page-heading .overview-toolbar :is(.overview-date-filter, .heading-actions) {
+    flex-basis: 100%;
+  }
+}
+
+html[data-theme="light"] #page-content .buy-sell-period-card {
+  background: #f2f6ff !important;
+  border-color: #d7e1f1;
+}
+
+html[data-theme="light"] #page-content .dashboard-kpi-item {
+  border-top: 3px solid #7893ce;
+}
+
+html[data-theme="light"] #page-content .overview-page-title h1 {
+  font-size: clamp(28px, 3.4vw, 43px) !important;
+}
+
+html[data-theme="light"] .sidebar .profile-text strong {
+  color: var(--theme-nav-text) !important;
+}
+
+html[data-theme="light"] .app-topbar #topbar-user,
+html[data-theme="light"] #page-content .dashboard-layout .kpi-top {
+  color: var(--theme-text) !important;
+}
+
+@media (min-width: 768px) {
+  body { zoom: var(--account-zoom, .85); }
+}
+
+@media (max-width: 767px) {
+  body { zoom: var(--account-zoom, 1); }
+}
+
+.account-zoom-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  margin-bottom: 8px;
+  padding: 4px 8px;
+  border: 1px solid #58709d;
+  border-radius: 8px;
+  background: #263963;
+  color: #fff;
+}
+
+.account-zoom-modal {
+  width: min(100%, 420px);
+}
+
+@media (min-width: 768px) {
+  body.sidebar-collapsed .account-zoom-button span:last-child { display: none; }
+}
+
+#page-content .dashboard-sales-metrics .mini-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  gap: 8px;
+}
+
+#page-content .dashboard-sales-metrics .mini-kpi {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+
+#page-content .dashboard-sales-metrics .mini-kpi strong {
+  display: block;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+
+html[data-theme="dark"] {
+  --user-page: #111827;
+  --user-panel: #1c2639;
+  --user-nav: #152349;
+  --user-accent: #3e61ad;
+  --theme-page: #111827 !important;
+  --theme-panel: #1c2639 !important;
+  --theme-nav: #152349 !important;
+  --theme-header: #18233a !important;
+  --theme-soft: #253653 !important;
+  --theme-control: #172238 !important;
+  --theme-border: #435572 !important;
+  --theme-text: #f2f6ff !important;
+  --theme-muted: #b9c9e2 !important;
+  --theme-nav-muted: #dae3f8;
+  --ink: var(--theme-text) !important;
+  --muted: var(--theme-muted) !important;
+  --villa-action: #3457a5;
+  --villa-action-hover: #294687;
+  --villa-radius: 14px;
+  --progress-color-1: #7fa4f4;
+  --progress-color-2: #50c7b3;
+  --progress-color-3: #b998e2;
+  --progress-color-4: #e5b563;
+}
+
+html[data-theme="dark"] #page-content .overview-page-title h1 {
+  font-size: clamp(28px, 3.4vw, 43px) !important;
+  color: var(--theme-text) !important;
+}
+
+html[data-theme="dark"] #page-content .buy-sell-period-card {
+  background: #223452 !important;
+  border-color: #435572;
+}
+
+html[data-theme="dark"] :is(.sidebar .profile-text strong, .app-topbar #topbar-user, #page-content .dashboard-layout .kpi-top) {
+  color: var(--theme-text) !important;
+}
