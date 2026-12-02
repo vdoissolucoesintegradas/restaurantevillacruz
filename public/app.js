@@ -271,7 +271,7 @@
       api('/api/sales?'+params),
       api('/api/sales/comparison?'+params)
     ]);
-    state.cache.sale=Object.fromEntries(sales.map(r=>[r.id,r]));const rows=sales.map(r=>{const receipts=(r.receipts||[]).map(x=>`${esc(x.payment_method)} · ${brl(x.amount_cents)} ${x.status==='pending'?badge('A receber','amber')+` <button class="button secondary small" data-action="settle-sale-receipt" data-receipt-id="${esc(x.id)}">Confirmar</button>`:badge('Recebido','green')}`).join('<br>')||'Sem vínculo';return '<tr'+ctxAttrs('sale',r.id,'Faturamento de '+dateBR(r.sale_date))+(r.status==='void'?' class="is-deleted"':'')+'><td>'+dateBR(r.sale_date)+'</td><td>'+esc(r.channel)+'</td><td class="money">'+brl(r.amount_cents)+'</td><td>'+receipts+'</td><td>'+(r.target_cents?brl(r.target_cents):'—')+'</td><td>'+(r.status==='void'?badge('Excluído','gray'):badge('Confirmado','green'))+'</td><td>'+esc(r.notes||'—')+(r.attachments||[]).map(a=>'<br><a class="file-link" target="_blank" rel="noopener noreferrer" href="/api/attachments/'+encodeURIComponent(a.id)+'?unit_id='+encodeURIComponent(state.unit.id)+'">▧ '+esc(a.name)+'</a>').join('')+'</td>'+rowMenu()+'</tr>';}).join('')||rowEmpty(8,'Nenhum faturamento registrado neste período.');
+    state.cache.sale=Object.fromEntries(sales.map(r=>[r.id,r]));const rows=sales.map(r=>{const receipts=(r.receipts||[]).map(x=>`${esc(x.payment_method)} · ${brl(x.amount_cents)} ${x.status==='pending'?badge('A receber','amber')+` <button class="button secondary small" data-action="settle-sale-receipt" data-receipt-id="${esc(x.id)}">Confirmar</button>`:badge('Recebido','green')}`).join('<br>')||'Sem vínculo';return '<tr'+ctxAttrs('sale',r.id,'Faturamento de '+dateBR(r.sale_date))+(r.status==='void'?' class="is-deleted"':'')+'><td>'+dateBR(r.sale_date)+'</td><td>'+esc(r.channel)+'</td><td class="money">'+brl(r.amount_cents)+'</td><td>'+esc([r.responsible_name,r.responsible_role].filter(Boolean).join(' - ')||'—')+'</td><td>'+receipts+'</td><td>'+(r.target_cents?brl(r.target_cents):'—')+'</td><td>'+(r.status==='void'?badge('Excluído','gray'):badge('Confirmado','green'))+'</td><td>'+esc(r.notes||'—')+(r.attachments||[]).map(a=>'<br><a class="file-link" target="_blank" rel="noopener noreferrer" href="/api/attachments/'+encodeURIComponent(a.id)+'?unit_id='+encodeURIComponent(state.unit.id)+'">▧ '+esc(a.name)+'</a>').join('')+'</td>'+rowMenu()+'</tr>';}).join('')||rowEmpty(8,'Nenhum faturamento registrado neste período.');
     const current=BigInt(comparison.totals.current||0),previous=BigInt(comparison.totals.previous||0),difference=current-previous;
     const deltaTone=difference>0n?'green':difference<0n?'red':'gray';
     const deltaText=previous?((difference>0n?'+':'')+(Number(difference)*100/Number(previous)).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%'):current?'Novo período':'Sem variação';
@@ -293,7 +293,7 @@
     const comparisonCard='<section class="card sales-comparison-card"><div class="sales-comparison-head"><div><span class="cash-card-kicker">COMPARATIVO</span><h2>Faturamento por período e canal</h2><p>'+dateBR(range.from)+' a '+dateBR(range.to)+' · período anterior de mesma duração</p></div></div><div class="sales-period-kpis"><article><span>Período selecionado</span><strong>'+brl(current.toString())+'</strong></article><article><span>Período anterior</span><strong>'+brl(previous.toString())+'</strong></article><article><span>Variação</span><strong>'+badge(deltaText,deltaTone)+'</strong></article></div>'+scaleRuler+'<div class="sales-channel-list">'+channelRows+'</div></section>';
     content().innerHTML=heading('CMV','Lance o faturamento por dia e acompanhe a evolução por canal.', '<button class="button primary" data-action="new-sale">＋ Lançar faturamento</button>')+
       filter+'<div class="alert-panel amber">O CMV oficial depende de regra contábil validada; compras, consumo e cortesias permanecem separados.</div>'+comparisonCard+
-       '<section class="card table-card sales-history-card"><div class="table-toolbar"><h2>Lançamentos do período</h2></div>'+table(['Data','Canal','Faturamento','Recebimentos','Meta','Status','Observações',''],rows)+'</section>';
+       '<section class="card table-card sales-history-card"><div class="table-toolbar"><h2>Lançamentos do período</h2></div>'+table(['Data','Canal','Faturamento','Responsável','Recebimentos','Meta','Status','Observações',''],rows)+'</section>';
     $('#apply-sales-range').addEventListener('click',()=>{state.salesRange={from:$('#sales-from').value,to:$('#sales-to').value};renderSales();});
   }
 
@@ -713,7 +713,7 @@
   const auditItem=id=>can('audit.view')&&{label:'Ver auditoria deste lançamento',run:()=>openAuditFor(id)};
 
   // Faturamento
-  function openSaleForm(sale,mode){openModal(mode==='edit'?'Editar faturamento':mode==='copy'?'Duplicar faturamento':'Lançar faturamento',saleFormMarkup([],false),{className:'entry-modal'});const f=$('#sale-form');if(!sale)return;prefillForm(f,{sale_date:mode==='copy'?today():d10(sale.sale_date),channel:sale.channel,amount:money2(sale.amount_cents),target:money2(sale.target_cents),notes:sale.notes});if(mode==='edit')setEditMode(f,sale.id,'Salvar alterações');}
+  async function openSaleForm(sale,mode){openModal(mode==='edit'?'Editar faturamento':mode==='copy'?'Duplicar faturamento':'Lançar faturamento',saleFormMarkup([],false),{className:'entry-modal'});const f=$('#sale-form');if(!sale)return;prefillForm(f,{sale_date:mode==='copy'?today():d10(sale.sale_date),channel:sale.channel,amount:money2(sale.amount_cents),target:money2(sale.target_cents),notes:sale.notes});if(mode==='edit')setEditMode(f,sale.id,'Salvar alterações');await bindLaunchResponsible(f,mode==='edit'?sale:null,mode!=='edit');}
   ctxBuilders.sale=d=>{const s=state.cache.sale?.[d.id];if(!s)return[];const gone=s.status==='void';return[
     !gone&&can('sales.edit')&&{label:'Editar',run:()=>openSaleForm(s,'edit')},
     can('sales.create')&&{label:'Duplicar',run:()=>openSaleForm(s,'copy')},
@@ -734,11 +734,12 @@
     source.addEventListener('change',update);bindCashOpeningShortcut(form,source,cash,update);form.elements.payment_method?.addEventListener('change',()=>{const option=form.elements.payment_method.selectedOptions[0],methodAccount=option?.dataset.bank;if(source.value==='bank'&&methodAccount&&accounts.some(a=>a.id===methodAccount&&a.active))bank.value=methodAccount;});update();
   }
   const responsibleTargets = new WeakMap();
-  async function bindLaunchResponsible(form){
+  async function bindLaunchResponsible(form, sale, required=true){
     const field=document.createElement('div');
     field.className='form-span-2 launch-responsible-field';
     field.innerHTML='<label>Responsável<select name="launch_responsible_id" required><option value="">Selecione</option></select></label>'+(can('cash.move')?'<button type="button" class="button secondary" data-do="launch-responsible-new">+ Cadastrar responsável</button>':'');
     const select=field.querySelector('select');
+    select.required=required;
     const old=form.elements.responsible?.closest('label');
     if(old)old.replaceWith(field);
     else form.querySelector('.form-actions').before(field);
@@ -995,7 +996,7 @@
       if(action.dataset.action==='toggle-task'){await post(`/api/operations/tasks/${encodeURIComponent(action.dataset.id)}?unit_id=${state.unit.id}`,{status:action.dataset.status});await renderOverview();return;}
       if(action.dataset.action==='reopen-period'){openModal(`Reabrir período · ${esc(action.dataset.month)}`,`<form id="period-reopen-form" data-month="${esc(action.dataset.month)}" class="form-grid"><label class="form-span-2">Justificativa auditável<textarea name="reason" maxlength="500" rows="3" minlength="8" required placeholder="Explique por que o período precisa ser reaberto"></textarea></label><div class="form-actions"><button class="button primary">Reabrir período</button></div></form>`,{className:'confirm-modal'});return;}
       if(action.dataset.action==='start-stock-count'){await showStockCount();return;}
-       if(action.dataset.action==='new-sale'){const methods=await api(`/api/payment-methods?unit_id=${state.unit.id}`);openModal('Lançar faturamento',saleFormMarkup(methods),{className:'entry-modal'});return;}
+       if(action.dataset.action==='new-sale'){const methods=await api(`/api/payment-methods?unit_id=${state.unit.id}`);openModal('Lançar faturamento',saleFormMarkup(methods),{className:'entry-modal'});await bindLaunchResponsible($('#sale-form'));return;}
        if(action.dataset.action==='settle-sale-receipt'){openModal('Confirmar recebimento',`<form id="sale-receipt-settle-form" data-receipt-id="${esc(action.dataset.receiptId)}" class="form-grid"><label>Data do crédito ou recebimento<input name="received_on" type="date" max="${today()}" value="${today()}" required></label><p class="help-text form-span-2">O sistema criará a entrada no banco ou no caixa conforme a forma vinculada à venda.</p><div class="form-actions"><button class="button primary">Confirmar recebimento</button></div></form>`,{className:'entry-modal'});return;}
        if(action.dataset.action==='new-expense'){await openExpenseForm(null,'new');return;}
       if(action.dataset.action==='new-product'){await showProductForm();return;}

@@ -432,11 +432,12 @@ html .login-screen .login-privacy {
 
 /* Fixed Villa Cruz palette and responsive dashboard layout. */
 html[data-theme="light"] {
-  --user-page: #efeee8;
+  --user-page: #f2f6fb;
   --user-panel: #fff;
-  --user-nav: #192a71;
-  --user-accent: #192a71;
-  --theme-page: #efeee8 !important;
+  --user-nav: #0067d5;
+  --user-accent: #0061ca;
+  --villa-nav-hover: #0055b1;
+  --theme-page: #f2f6fb !important;
   --paper: var(--theme-page) !important;
   --theme-nav: var(--user-nav);
   --theme-nav-text: #fff;
@@ -444,9 +445,9 @@ html[data-theme="light"] {
   --theme-header: #fff;
   --theme-accent-text: #fff;
   --villa-action: var(--user-accent);
-  --villa-action-hover: #263b86;
+  --villa-action-hover: #004fa7;
   --villa-radius: 14px;
-  --progress-color-1: #192a71;
+  --progress-color-1: var(--user-accent);
   --progress-color-2: #168574;
   --progress-color-3: #7454a5;
   --progress-color-4: #9c6619;
@@ -465,18 +466,18 @@ html[data-theme="light"] .sidebar :is(.nav-group-toggle, .nav-subgroup-toggle, .
 
 html[data-theme="light"] .sidebar :is(.nav-item, .nav-group-toggle, .nav-subgroup-toggle):hover,
 html[data-theme="light"] .sidebar .nav-group[open] > .nav-group-toggle {
-  background: #304582 !important;
+  background: var(--villa-nav-hover) !important;
   color: #fff !important;
 }
 
 html[data-theme="light"] :is(#logout-button-top, #mobile-logout, #logout-button) {
-  background: #263b7e;
+  background: var(--villa-action);
   border-color: #58709d;
   color: #fff !important;
 }
 
 html[data-theme="light"] :is(#logout-button-top, #mobile-logout, #logout-button):hover {
-  background: #344e82;
+  background: var(--villa-action-hover);
 }
 
 html[data-theme="light"] :is(#logout-button-top, #mobile-logout, #logout-button) span {
@@ -571,7 +572,7 @@ html[data-theme="light"] .overview-page-title h1 {
 }
 
 html[data-theme="light"] #page-content .buy-sell-period-card {
-  background: linear-gradient(145deg, #fff 0%, #e1f3fb 48%, #b1c1ee 100%) !important;
+  background: linear-gradient(145deg, #ffffff 0%, #e1f3fb 48%, #b6d6f5 100%) !important;
   border-color: #d7e1f1;
 }
 
@@ -611,7 +612,7 @@ html[data-theme="light"] #page-content .dashboard-layout .kpi-top {
   padding: 4px 8px;
   border: 1px solid #58709d;
   border-radius: 8px;
-  background: #263b7e;
+  background: var(--villa-action);
   color: #fff;
 }
 
@@ -646,24 +647,25 @@ html[data-theme="light"] #page-content .dashboard-layout .kpi-top {
 
 
 html[data-theme="dark"] {
-  --user-page: #111827;
-  --user-panel: #1c2639;
-  --user-nav: #172762;
-  --user-accent: #3e61ad;
-  --theme-page: #111827 !important;
-  --theme-panel: #1c2639 !important;
-  --theme-nav: #172762 !important;
-  --theme-header: #18233a !important;
-  --theme-soft: #253653 !important;
-  --theme-control: #172238 !important;
-  --theme-border: #435572 !important;
+  --user-page: #101e2a;
+  --user-panel: #192c3c;
+  --user-nav: #092e49;
+  --user-accent: #3892d3;
+  --villa-nav-hover: #154766;
+  --theme-page: #101e2a !important;
+  --theme-panel: #192c3c !important;
+  --theme-nav: var(--user-nav) !important;
+  --theme-header: #142635 !important;
+  --theme-soft: #213c51 !important;
+  --theme-control: #142738 !important;
+  --theme-border: #3f5b70 !important;
   --theme-text: #f2f6ff !important;
   --theme-muted: #b9c9e2 !important;
   --theme-nav-muted: #e1e7fb;
   --ink: var(--theme-text) !important;
   --muted: var(--theme-muted) !important;
-  --villa-action: #30478c;
-  --villa-action-hover: #3c55a0;
+  --villa-action: #146297;
+  --villa-action-hover: #11557f;
   --villa-radius: 14px;
   --progress-color-1: #7fa4f4;
   --progress-color-2: #50c7b3;
@@ -677,17 +679,18 @@ html[data-theme="dark"] #page-content .overview-page-title h1 {
 }
 
 html[data-theme="dark"] #page-content .buy-sell-period-card {
-  background: linear-gradient(145deg, #263753 0%, #243b5e 52%, #293f77 100%) !important;
-  border-color: #435572;
+  background: linear-gradient(145deg, #203c53 0%, #203e59 52%, #234e72 100%) !important;
+  border-color: #3f5b70;
 }
 
 html[data-theme="dark"] :is(.sidebar .profile-text strong, .app-topbar #topbar-user, #page-content .dashboard-layout .kpi-top) {
   color: var(--theme-text) !important;
 }
 
+
 /* Blue feature cards from the Villa Cruz dashboard reference. */
 html[data-theme] #page-content :is(.dashboard-sales-metrics, [data-dashboard-block="monthly-sales"]) {
-  background: linear-gradient(155deg, #1a2c74 0%, #172357 52%, #11183e 100%) !important;
+  background: linear-gradient(155deg, #1165ba 0%, #134981 52%, #102c50 100%) !important;
   border-color: #283a7c;
 }
 
@@ -697,10 +700,97 @@ html[data-theme] #page-content :is(.dashboard-sales-metrics, [data-dashboard-blo
 
 html[data-theme] #page-content .dashboard-sales-metrics .mini-kpi,
 html[data-theme] #page-content [data-dashboard-block="monthly-sales"] .kpi-icon {
-  background: #34467e !important;
-  border-color: #536298;
+  background: #254e7c !important;
+  border-color: #5478a4;
 }
+
 
 html[data-theme] .sidebar :is(#navigation .nav-item, #navigation .nav-icon, #navigation .nav-label, #navigation .nav-group-toggle, #navigation .nav-subgroup-toggle, #navigation .nav-group-title, .brand-name, .brand-caption, .profile-text, .profile-text strong, .profile-text small, .version-label) {
   color: #fff !important;
 }
+
+
+@media (min-width: 768px) {
+  html[data-theme] body.sidebar-collapsed .sidebar {
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  html[data-theme] body.sidebar-collapsed .sidebar .brand {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 4px;
+  }
+
+  html[data-theme] body.sidebar-collapsed .sidebar .brand-name {
+    font-size: 0;
+    letter-spacing: 0;
+    background: #eef2ff;
+  }
+
+  html[data-theme] body.sidebar-collapsed .sidebar .brand-name::after {
+    color: #192a71;
+  }
+
+  html[data-theme] body.sidebar-collapsed .sidebar .sidebar-collapse {
+    position: static;
+    grid-area: auto;
+    width: 36px;
+    height: 28px;
+    opacity: 1;
+  }
+
+  html[data-theme] body.sidebar-collapsed .sidebar #navigation {
+    min-width: 0;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: #667ab5 transparent;
+  }
+
+  html[data-theme] body.sidebar-collapsed .sidebar .sidebar-bottom {
+    min-width: 0;
+    display: grid;
+    justify-items: center;
+  }
+
+  html[data-theme] body.sidebar-collapsed .sidebar :is(.account-zoom-button, #logout-button) {
+    box-sizing: border-box;
+    width: 44px;
+    min-width: 0;
+    max-width: 100%;
+    padding-inline: 0;
+  }
+
+  html[data-theme] body.sidebar-collapsed .sidebar .profile {
+    width: 100%;
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  html[data-theme] body.sidebar-collapsed .sidebar .profile .avatar {
+    display: none;
+  }
+}
+
+
+html[data-theme] .sidebar .sidebar-bottom :is(.account-zoom-button, #logout-button),
+html[data-theme] .sidebar .unit-badge {
+  background: var(--villa-nav-hover) !important;
+  border-color: #ffffff45 !important;
+  color: #fff !important;
+}
+
+html[data-theme] .sidebar #navigation .nav-item.active {
+  background: var(--villa-nav-hover) !important;
+  border-color: #ffffff45 !important;
+}
+
+html[data-theme="dark"] .sidebar #navigation :is(.nav-item, .nav-group-toggle, .nav-subgroup-toggle):hover,
+html[data-theme="dark"] .sidebar .nav-group[open] > .nav-group-toggle {
+  background: var(--villa-nav-hover) !important;
+  color: #fff !important;
+}
+
+#login-screen .login-preview { background: #153b5c; }
+#login-screen :is(.login-preview-metrics > div, .login-preview-chart) { background: #102d49; }
+#login-screen .login-preview-bars i { background: #4e9ce6; }

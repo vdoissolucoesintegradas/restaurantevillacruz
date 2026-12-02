@@ -26,7 +26,13 @@ module.exports = function registerEntryRoutes(app, d) {
     if (old.status === 'void') return { error: 'Este faturamento foi excluído. Restaure antes de editar.' };
     const v = saleInput(req.body || {}, old); if (v.error) return v;
     for (const day of new Set([dateText(old.sale_date), v.date])) if (await periodIsClosed(u.id, day, c)) return { error: closedMsg('editar o faturamento', day) };
-    const row = (await c.query('UPDATE sales SET sale_date=$1,channel=$2,amount_cents=$3,target_cents=$4,notes=$5,updated_at=now() WHERE id=$6 RETURNING *', [v.date, v.channel, v.amount, v.target, v.notes, old.id])).rows[0];
+    const responsibleId = text(req.body?.launch_responsible_id, 80);
+    let responsible = old;
+    if (responsibleId && responsibleId !== old.launch_responsible_id) {
+      responsible = (await c.query("SELECT id AS launch_responsible_id,name AS responsible_name,job_role AS responsible_role FROM launch_responsibles WHERE id=$1 AND unit_id=$2 AND active", [responsibleId, u.id])).rows[0];
+      if (!responsible) return { error: "Selecione um responsável ativo desta unidade.", status: 400 };
+    }
+    const row = (await c.query('UPDATE sales SET sale_date=$1,channel=$2,amount_cents=$3,target_cents=$4,notes=$5,launch_responsible_id=$7,responsible_name=$8,responsible_role=$9,updated_at=now() WHERE id=$6 RETURNING *', [v.date, v.channel, v.amount, v.target, v.notes, old.id, responsible.launch_responsible_id, responsible.responsible_name, responsible.responsible_role])).rows[0];
     await audit(c, req, u.id, 'update', 'sale', old.id, old, row, reasonOf(req)); return row;
   })));
   app.delete('/api/sales/:id', run((req, res, u) => inTx(async c => {
