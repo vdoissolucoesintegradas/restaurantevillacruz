@@ -41,7 +41,7 @@ const RULES = [
   ['POST', '/api/categories', 'inventory.create'], ['POST', '/api/catalog/options', 'inventory.create'],
   ['GET', '/api/suppliers', 'suppliers.view'], ['POST', '/api/suppliers', 'suppliers.create'],
   ['GET', '/api/products', 'inventory.view'], ['GET', '/api/products/:id/lots', 'inventory.view'], ['GET', '/api/stock/cost-history', 'inventory.view'], ['GET', '/api/stock/movements', 'inventory.view'], ['GET', '/api/reports/stock.csv', 'inventory.view'],
-  ['GET', '/api/waste/dishes', 'inventory.view'], ['GET', '/api/waste/dish-cost', 'inventory.view'], ['GET', '/api/waste/dishes/:id/photos/:filename', 'inventory.view'], ['POST', '/api/waste/dishes', 'inventory.create'], ['PATCH', '/api/waste/dishes/:id', 'inventory.edit'],
+  ['GET', '/api/waste/dishes', 'inventory.view'], ['GET', '/api/waste/dish-cost', 'inventory.view'], ['GET', '/api/waste/default-cost', 'inventory.view'], ['GET', '/api/waste/dishes/:id/photos/:filename', 'inventory.view'], ['POST', '/api/waste/dishes', 'inventory.create'], ['PATCH', '/api/waste/dishes/:id', 'inventory.edit'],
   ['POST', '/api/products', 'inventory.create'], ['POST', '/api/products/:id/lots', 'inventory.create'], ['POST', '/api/stock/movements', 'inventory.create'], ['POST', '/api/stock/counts', 'inventory.create'],
   ['PUT', '/api/products/:id', 'inventory.edit'],
   ['GET','/api/dish-discards','expenses.view'], ['GET','/api/dish-discard-photos/:id','expenses.view'],
