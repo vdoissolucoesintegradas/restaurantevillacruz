@@ -3,6 +3,7 @@ const {cashDetails,saveDetails}=require('./traceability');
 // Editar, excluir (visível, com restauração) e manter coerentes os lançamentos de faturamento,
 // despesas, pagamentos, movimentos de caixa e movimentos bancários.
 module.exports = function registerEntryRoutes(app, d) {
+  const { expenseCategorySplit, validExpenseBuyer } = d;
   const { routeUnit, inTx, audit, fail, text, parseMoney, validDate, localToday, periodIsClosed, id, paymentMethodLabel, pool } = d;
   const DAY = 'T12:00:00-03:00';
   const brDate = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
@@ -78,12 +79,16 @@ module.exports = function registerEntryRoutes(app, d) {
     for (const day of new Set([dateText(old.accrual_date), accrual])) if (await periodIsClosed(u.id, day, c)) return { error: closedMsg('editar a despesa', day) };
     let categoryId = b.category_id === undefined ? old.category_id : (text(b.category_id, 80) || null);
     if (categoryId && categoryId !== old.category_id && !(await c.query("SELECT 1 FROM categories WHERE id=$1 AND unit_id=$2 AND kind='expense'", [categoryId, u.id])).rowCount) return { error: 'Categoria financeira inválida para esta unidade.', status: 400 };
+    const buyerId = b.buyer_id === undefined ? old.buyer_id : text(b.buyer_id, 80) || null;
+    if (b.buyer_id !== undefined && !await validExpenseBuyer(c, u.id, buyerId)) return { error: 'Selecione um comprador cadastrado nesta unidade.', status: 400 };
+    const split = expenseCategorySplit(b, total, old);
+    if (split.error) return { error: split.error, status: 400 };
     const method = b.payment_method === undefined ? old.payment_method : await paymentMethodLabel(u.id, b.payment_method);
     if (structural) { await c.query('DELETE FROM expense_installments WHERE expense_id=$1', [old.id]); for (const p of installmentPlan(total, count, due)) await c.query('INSERT INTO expense_installments(id,expense_id,installment_number,amount_cents,due_date) VALUES($1,$2,$3,$4,$5)', [id(), old.id, p.n, p.amount, p.due]); }
     const purchaseOrderId = b.purchase_order_id === undefined ? old.purchase_order_id : (text(b.purchase_order_id, 80) || null);
     if (purchaseOrderId && !(await c.query('SELECT 1 FROM purchase_orders WHERE id=$1 AND unit_id=$2 AND supplier_id=$3', [purchaseOrderId, u.id, supplierId])).rowCount) return { error: 'O pedido escolhido não pertence a este fornecedor.', status: 400 };
-    const row = (await c.query('UPDATE expenses SET supplier=$1,supplier_id=$2,purchase_order_id=$3,document_number=$4,issue_date=$5,accrual_date=$6,category_id=$7,description=$8,total_cents=$9,due_date=$10,payment_method=$11,nature=$12,installment_count=$13,notes=$14,updated_at=now() WHERE id=$15 RETURNING *',
-      [supplier, supplierId, purchaseOrderId, b.document_number === undefined ? old.document_number : text(b.document_number, 120) || null, issue, accrual, categoryId, description, total, due, method, b.nature === undefined ? old.nature : text(b.nature, 100) || null, count, b.notes === undefined ? old.notes : text(b.notes, 2000) || null, old.id])).rows[0];
+    const row = (await c.query('UPDATE expenses SET supplier=$1,supplier_id=$2,purchase_order_id=$3,document_number=$4,issue_date=$5,accrual_date=$6,category_id=$7,description=$8,total_cents=$9,due_date=$10,payment_method=$11,nature=$12,installment_count=$13,notes=$14,business_object=$16,secondary_business_object=$17,secondary_business_object_cents=$18,buyer_id=$19,updated_at=now() WHERE id=$15 RETURNING *',
+      [supplier, supplierId, purchaseOrderId, b.document_number === undefined ? old.document_number : text(b.document_number, 120) || null, issue, accrual, categoryId, description, total, due, method, b.nature === undefined ? old.nature : text(b.nature, 100) || null, count, b.notes === undefined ? old.notes : text(b.notes, 2000) || null, old.id, split.primary, split.secondary, split.secondaryAmount, buyerId])).rows[0];
     await audit(c, req, u.id, 'update', 'expense', old.id, old, row, reasonOf(req)); return row;
   })));
   app.delete('/api/expenses/:id', run((req, res, u) => inTx(async c => {

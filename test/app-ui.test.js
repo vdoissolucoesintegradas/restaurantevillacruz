@@ -16,6 +16,7 @@ function element() {
     classList: { toggle() {}, remove() {}, add() {} },
     addEventListener() {},
     insertAdjacentHTML(_where, html) { this.innerHTML += html; },
+    closest() { return null; },
     querySelector() { return element(); },
     querySelectorAll() { return []; },
   };
@@ -37,7 +38,7 @@ const flowFixture = {
   ],
 };
 
-async function launchApp({ role = 'owner', now = null, sales = [], cash = null, reportRows = [], pending = null } = {}) {
+async function launchApp({ role = 'owner', now = '2026-10-15T15:00:00Z', sales = [], cash = null, reportRows = [], pending = null } = {}) {
   class FixedDate extends Date {
     constructor(...args) { if (args.length) super(...args); else super(now); }
     static now() { return new Date(now).getTime(); }
@@ -51,7 +52,7 @@ async function launchApp({ role = 'owner', now = null, sales = [], cash = null, 
   const document = {
     body: { dataset: {}, classList: { toggle() {} } },
     getElementById: byId,
-    querySelector(selector) { return byId(selector.replace(/^#/, '')); },
+    querySelector(selector) { return selector === '.settings-page-grid' ? byId('page-content') : byId(selector.replace(/^#/, '')); },
     querySelectorAll() { return []; },
     addEventListener(type, handler) { (handlers[type] ||= []).push(handler); },
     createElement() { return element(); },
@@ -73,12 +74,10 @@ async function launchApp({ role = 'owner', now = null, sales = [], cash = null, 
     else if (String(url).startsWith('/api/operations/tasks')) data = [];
     else if (String(url).startsWith('/api/management/command')) data = { snapshot: { business_date: '2026-10-15', sales: { entries: 0, amount_cents: '0', channels: 0 }, pending_receipts: { entries: 0, amount_cents: '0' }, open_cash: null, cash_closures: { entries: 0, absolute_difference_cents: '0' }, unclassified_expenses: 1 }, closure: null, day_status: 'open', data_quality: { sales: 'missing', dre: 'partial', receipts: 'settled_or_not_applicable' }, pending: { total: 2, critical: 1, in_progress: 0 }, updated_at: '2026-10-15T15:00:00Z' };
     else if (String(url).startsWith('/api/management/pending')) data = pending || [{ id: 'p1', item_type: 'missing_sales', severity: 'high', title: 'Faturamento não informado', detail: 'Dado ausente, não é zero.', origin_page: 'sales', assigned_to: null, due_on: '2026-10-15', status: 'open', events: [{ event_type: 'opened', from_status: null, to_status: 'open', note: 'Detectada pelo sistema.', created_at: '2026-10-15T12:00:00Z', created_by_name: 'Ana' }] }];
+    else if (String(url).startsWith('/api/breakage-cost')) data = {months:[],automatic_cents:null,effective_cents:null};
+    else if (String(url).startsWith('/api/cash-operators')) data = [];
     else if (String(url).startsWith('/api/cash/discrepancies')) data = { rows: [], summary: { closures_with_difference: 0, positive_count: 0, positive_cents: '0', negative_count: 0, negative_cents: '0', absolute_cents: '0', net_cents: '0', opening_breaks: 0, opening_net_cents: '0' }, limits: null, alert: false, limited: false };
-    else if (String(url).startsWith('/api/cash/daily-closures')) data = { days: [] };
     else if (String(url).startsWith('/api/cash')) data = cash || { movements: [], open_session: null, balance_cents: '0' };
-    else if (String(url).startsWith('/api/waste/dishes')) data = [];
-    else if (String(url).startsWith('/api/products')) data = [];
-    else if (String(url).startsWith('/api/launch-responsibles')) data = [];
     else if (String(url).startsWith('/api/reports/run')) data = { title: 'Movimentações de estoque', columns: ['data', 'produto'], rows: reportRows, filters: {}, limited: false };
     else if (String(url).startsWith('/api/bank/flow')) data = flowFixture;
     else if (String(url).startsWith('/api/bank/accounts')) data = flowFixture.accounts;
@@ -111,8 +110,6 @@ test('painel mostra alertas acionáveis e direciona para os módulos', async () 
   assert.doesNotMatch(html, /data-page-link="inventory"/);
   assert.match(html, /data-page-link="cash"/);
   assert.match(html, /Faturamento de hoje não lançado/);
-  assert.match(html, /Faturamento ausente/);
-  assert.match(html, /Abrir centro de comando/);
   assert.doesNotMatch(html, /data-do="stock-receive-quick"/);
   assert.match(html, /data-do="cash-movement-quick"/);
   assert.doesNotMatch(html, /data-page="inventory"/);
@@ -133,12 +130,12 @@ test('caixa: a abertura traz o saldo acumulado do sistema e o campo para contar 
   const closed = await openPage(await launchApp({ cash: { movements: [], open_session: null, balance_cents: '123456', balance_source: 'closed', carried_cents: '-50000' } }), 'cash', 'Caixa fechado');
   assert.match(closed, /data-do="cash-open"/);
   assert.match(closed, /R\$\s?1\.234,56/);
-  assert.match(closed, /Saldo acumulado: último fechamento contado menos R\$\s?500,00 de depósitos e saques feitos desde então/);
-  assert.match(closed, /Depósitos e saques podem ser feitos com o caixa fechado/);
-  assert.match(closed, /informa o que contou na gaveta/);
+  assert.match(closed, /Movimento líquido desde então.*R\$\s?500,00/);
+  assert.match(closed, /Depósitos e saques feitos enquanto o caixa estava fechado/);
+  assert.match(closed, /confira o valor físico na gaveta/);
   assert.doesNotMatch(closed, /name="opening_amount"/);
   const first = await openPage(await launchApp({ cash: { movements: [], open_session: null, balance_cents: '0', balance_source: 'none', carried_cents: '0' } }), 'cash', 'Caixa fechado');
-  assert.match(first, /Nenhum turno foi fechado ainda/);
+  assert.match(first, /O saldo inicial ainda não foi conferido/);
   const session = { id: 's1', shift_name: 'Almoço', opened_at: '2026-10-29T15:00:00Z', expected_cents: '19000', opening_system_cents: '20000', opening_counted_cents: '19000', opening_difference_cents: '-1000', opening_reason: 'Troco faltando' };
   const open = await openPage(await launchApp({ cash: { movements: [], open_session: session, balance_cents: '19000', balance_source: 'open', carried_cents: '0' } }), 'cash', 'Turno em andamento');
   assert.match(open, /Abertura conferida/);

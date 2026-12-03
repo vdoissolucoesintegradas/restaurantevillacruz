@@ -430,6 +430,32 @@ html .login-screen .login-privacy {
   .login-showcase { grid-row: 2; }
 }
 
+.cash-day-detail {
+  min-width: 0;
+  padding-block: .65rem;
+  border-top: 1px solid var(--border, #d3dce4);
+}
+.cash-day-detail summary { cursor: pointer; overflow-wrap: anywhere; }
+.cash-day-detail .table-wrap { margin-block: .6rem; }
+.dish-photos { display: flex; flex-wrap: wrap; gap: .35rem; }
+.dish-photos img { display: block; border-radius: .35rem; object-fit: cover; }
+#dish-discard-form input[type=file] { max-width: 100%; }
+
+html[data-theme] .cash-close-reference :is(strong,span),
+html[data-theme] .daily-close-grid > div :is(strong,span) { color: var(--theme-text) !important; }
+.dish-photos { display: flex; flex-wrap: wrap; gap: 6px; }
+.dish-photos img { object-fit: cover; border-radius: 5px; }
+@media (max-width: 767px) {
+  .record-summary .table-wrap { overflow: visible; border: 0; }
+  .record-summary .table-wrap :is(table,tbody) { display: block; width: 100%; min-width: 0; }
+  .record-summary .table-wrap thead { display: none; }
+  .record-summary .table-wrap tr { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); margin: 8px 0; border: 1px solid var(--theme-border); border-radius: 8px; }
+  .record-summary .table-wrap td { display: block; min-width: 0; white-space: normal; overflow-wrap: anywhere; padding: 8px; }
+  .record-summary .table-wrap td::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 600; color: var(--theme-muted); }
+  .record-summary .table-wrap td:first-child, .record-summary .table-wrap td:last-child { grid-column: 1 / -1; }
+  .record-summary .dish-photos img { max-width: 100%; }
+}
+
 /* Fixed Villa Cruz palette and responsive dashboard layout. */
 html[data-theme="light"] {
   --user-page: #f2f6fb;
@@ -624,27 +650,6 @@ html[data-theme="light"] #page-content .dashboard-layout .kpi-top {
   body.sidebar-collapsed .account-zoom-button span:last-child { display: none; }
 }
 
-#page-content .dashboard-sales-metrics .mini-kpis {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
-  gap: 8px;
-}
-
-#page-content .dashboard-sales-metrics .mini-kpi {
-  display: grid;
-  align-content: start;
-  min-width: 0;
-  gap: 5px;
-  overflow-wrap: anywhere;
-}
-
-#page-content .dashboard-sales-metrics .mini-kpi strong {
-  display: block;
-  min-width: 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
 
 html[data-theme="dark"] {
   --user-page: #101e2a;
@@ -794,3 +799,60 @@ html[data-theme="dark"] .sidebar .nav-group[open] > .nav-group-toggle {
 #login-screen .login-preview { background: #153b5c; }
 #login-screen :is(.login-preview-metrics > div, .login-preview-chart) { background: #102d49; }
 #login-screen .login-preview-bars i { background: #4e9ce6; }
+#expense-form [data-expense-split][hidden] { display: none; }
+
+.modal.entry-modal .launch-responsible-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+.modal.entry-modal .launch-responsible-field label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font: inherit;
+  font-weight: 700;
+}
+.modal.entry-modal .launch-responsible-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--theme-border, var(--line));
+  border-radius: 7px;
+  background-color: var(--theme-surface, var(--card));
+  color: var(--theme-text, var(--ink));
+  font: inherit;
+}
+@media (max-width: 560px) {
+  .modal.entry-modal .launch-responsible-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .modal.entry-modal .launch-responsible-field .button {
+    justify-self: start;
+  }
+}
+
+#page-content .dashboard-sales-metrics .mini-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  gap: 8px;
+}
+
+#page-content .dashboard-sales-metrics .mini-kpi {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+
+#page-content .dashboard-sales-metrics .mini-kpi strong {
+  display: block;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+

@@ -44,6 +44,8 @@ const RULES = [
   ['GET', '/api/waste/dishes', 'inventory.view'], ['GET', '/api/waste/dish-cost', 'inventory.view'], ['GET', '/api/waste/dishes/:id/photos/:filename', 'inventory.view'], ['POST', '/api/waste/dishes', 'inventory.create'], ['PATCH', '/api/waste/dishes/:id', 'inventory.edit'],
   ['POST', '/api/products', 'inventory.create'], ['POST', '/api/products/:id/lots', 'inventory.create'], ['POST', '/api/stock/movements', 'inventory.create'], ['POST', '/api/stock/counts', 'inventory.create'],
   ['PUT', '/api/products/:id', 'inventory.edit'],
+  ['GET','/api/dish-discards','expenses.view'], ['GET','/api/dish-discard-photos/:id','expenses.view'],
+  ['POST','/api/dish-discards','expenses.create'], ['POST','/api/dish-discards/:id/review','expenses.create'],
   ['GET', '/api/expenses', 'expenses.view'], ['GET', '/api/expenses/recurrences', 'expenses.view'], ['GET', '/api/reports/expenses.csv', 'expenses.view'],
   ['POST', '/api/expenses', 'expenses.create'], ['POST', '/api/expenses/recurrences', 'expenses.create'], ['POST', '/api/expenses/recurrences/:id/draft', 'expenses.create'], ['POST', '/api/expenses/:id/review', 'expenses.create'],
   ['PATCH', '/api/expenses/:id', 'expenses.edit'], ['DELETE', '/api/expenses/:id', 'expenses.delete'], ['POST', '/api/expenses/:id/restore', 'expenses.delete'],
