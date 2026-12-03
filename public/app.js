@@ -475,7 +475,7 @@
     const session=state.cache.cash.session;
     const fields=(name,label,value='')=>'<label>'+label+'<input name="receipt_'+name+'" value="'+esc(value)+'" maxlength="160" required></label>';
     form.insertAdjacentHTML('afterbegin','<div class="cash-fields-grid"><div class="form-section-title">Identificação do fechamento</div>'+
-      fields('operator','Atendente',session?.operator_name||'')+fields('supervisor','Supervisor',state.user.name)+
+      fields('operator','Atendente',session?.operator_name||'')+fields('supervisor','Gerente responsável',session?.responsible_name||'')+
       fields('store','Loja',state.unit.name)+fields('register','Caixa',session?.shift_name||'')+
       fields('document','Documento do PDV')+
       '<p class="hint form-span-2">Abertura registrada em '+esc(session?.opened_at?new Date(session.opened_at).toLocaleString('pt-BR'):'—')+'. Fechamento e usuário responsável são registrados ao confirmar.</p>'+
@@ -531,7 +531,7 @@
   }
   async function showCashReceipt(id){
     const session=await api('/api/cash/closings/'+encodeURIComponent(id)+'?unit_id='+state.unit.id),r=session.close_receipt;
-    const details=r?'<div class="trace-details"><p>Atendente '+esc(r.operator)+' · Supervisor '+esc(r.supervisor)+'</p><p>Loja '+esc(r.store)+' · Caixa '+esc(r.register)+' · Documento '+esc(r.document||'—')+'</p></div>'+
+    const details=r?'<div class="trace-details"><p>Atendente '+esc(r.operator)+' · Gerente responsável '+esc(r.supervisor)+'</p><p>Loja '+esc(r.store)+' · Caixa '+esc(r.register)+' · Documento '+esc(r.document||'—')+'</p></div>'+
       '<h3>Movimento do operador</h3>'+table(['Movimento','Quantidade','Valor'],receiptMovements.map(([key,label])=>'<tr><td>'+label+'</td><td>'+r.movement[key].quantity+'</td><td>'+brl(r.movement[key].amount_cents)+'</td></tr>').join(''))+
       '<p>Venda líquida '+brl(r.sales_cents)+' · '+r.sales_count+' vendas · Ticket médio '+(r.ticket_average_cents===null?'—':brl(r.ticket_average_cents))+'</p>'+
       '<h3>Operações de cartões</h3>'+table(['Descrição','Valor'],r.cards.map(card=>'<tr><td>'+esc(card.description)+'</td><td>'+brl(card.amount_cents)+'</td></tr>').join('')||rowEmpty(2,'Nenhuma operação detalhada.'))+'<p>Total '+brl(r.cards_total_cents)+'</p>'+
@@ -908,7 +908,8 @@
   async function bindLaunchResponsible(form, sale, required=true, rows, buyer=false, selected=""){
     const field=document.createElement('div');
     field.className='form-span-2 launch-responsible-field';
-    const label=buyer?'Comprador':'Responsável';
+    const manager=!buyer&&['cash-open-form','cash-movement-form'].includes(form.id);
+    const label=buyer?'Comprador':manager?'Gerente responsável':'Responsável';
     const name=buyer?'buyer_id':'launch_responsible_id';
     const mayRegister=buyer?(can('expenses.create')||can('expenses.edit')):can('cash.move');
     field.innerHTML='<label>'+label+'<select name="'+name+'"><option value="">Selecione</option></select></label>'+(mayRegister?'<button type="button" class="button secondary" data-do="launch-responsible-new">+ Cadastrar '+label.toLowerCase()+'</button>':'');
@@ -919,12 +920,15 @@
     else form.querySelector('.form-actions').before(field);
     rows??=await api(U('/api/launch-responsibles'));
     if(buyer)rows=rows.filter(row=>row.job_role.toLowerCase()==='comprador');
+    if(manager)rows=rows.filter(row=>row.job_role.trim().toLowerCase()==='gerente');
+    if(manager&&rows.length===1)selected=rows[0].id;
     for(const row of rows)if(![...select.options].some(option=>option.value===row.id))select.add(new Option(row.name+' — '+row.job_role,row.id));
   }
   doHandlers['launch-responsible-new']=button=>{
     const select=button.closest('.launch-responsible-field').querySelector('select');
     const buyer=select.name==='buyer_id',label=buyer?'comprador':'responsável';
-    const role=buyer?'<input name="job_role" type="hidden" value="Comprador">':'<label>Cargo / função<input name="job_role" maxlength="120" required></label>';
+    const manager=select.closest('form')?.id.startsWith('cash-');
+    const role=manager?'<input name="job_role" type="hidden" value="Gerente">':buyer?'<input name="job_role" type="hidden" value="Comprador">':'<label>Cargo / função<input name="job_role" maxlength="120" required></label>';
     openModal('Cadastrar '+label, '<form id="launch-responsible-form" class="form-grid"><label>Nome<input name="name" maxlength="160" required></label>'+role+'<div class="form-actions"><button class="button primary">Salvar '+label+'</button></div></form>',{className:'entry-modal'});
     responsibleTargets.set($('#launch-responsible-form'),select);
   };
