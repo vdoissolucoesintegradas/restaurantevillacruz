@@ -1068,3 +1068,168 @@ html[data-theme="dark"] #page-content :is(.table-toolbar p, .pending-summary str
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Common rhythm for headings, records and entry controls. */
+html[data-theme] {
+  --villa-panel-inset: clamp(12px, 2cqi, 20px);
+  --villa-field-gap: var(--space-4);
+  --villa-control-height: 44px;
+}
+
+#page-content .table-card > .table-toolbar {
+  padding: var(--space-4) var(--villa-panel-inset);
+}
+
+#page-content .table-card > .table-toolbar :is(h2, p) {
+  margin-inline: 0;
+}
+
+html[data-theme] #page-content .table-wrap :is(th, td) {
+  padding-inline: var(--space-3);
+  vertical-align: middle;
+}
+
+html[data-theme] #page-content .table-wrap th.excel-filter-heading {
+  padding-inline-end: 32px !important;
+}
+
+html[data-theme] #page-content .table-wrap td {
+  line-height: 1.45;
+}
+
+.modal.entry-modal .form-grid {
+  gap: var(--villa-field-gap);
+}
+
+.modal.entry-modal .form-grid label {
+  gap: var(--space-2);
+}
+
+.modal.entry-modal .form-grid :is(input:not([type=checkbox], [type=radio], [type=hidden]), select) {
+  min-block-size: var(--villa-control-height);
+  padding-block: var(--space-2);
+}
+
+.modal.entry-modal .select-add {
+  grid-template-columns: minmax(0, 1fr) var(--villa-control-height);
+  gap: var(--space-2);
+}
+
+.modal.entry-modal .select-add .icon-button {
+  inline-size: var(--villa-control-height);
+  block-size: var(--villa-control-height);
+}
+
+.modal.entry-modal .form-section-title {
+  margin: var(--space-2) 0 0;
+  padding: 0 0 var(--space-2);
+}
+
+.modal.entry-modal .form-grid > .form-actions {
+  margin: var(--space-2) 0 0;
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--theme-border);
+}
+
+/* Give the invoice number, supplier, and amounts distinct track widths. */
+.modal.entry-modal:has(#expense-form) {
+  inline-size: min(960px, 100%);
+  container: villa-expense / inline-size;
+}
+
+#expense-form > :is(:has([data-invoice-lookup]), .form-section-title) {
+  grid-column: 1 / -1;
+}
+
+@container villa-expense (min-width: 620px) {
+  .modal.entry-modal #expense-form {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  #expense-form > label {
+    grid-column: span 6;
+  }
+
+  #expense-form > label:has([name=issue_date], [name=total]) {
+    grid-column: span 3;
+  }
+
+  #expense-form > label:has([name=document_number], [name=due_date],
+    [name=payment_terms], [name=installment_count], [name=payment_method]) {
+    grid-column: span 4;
+  }
+
+  #expense-form > label:has([name=supplier_id], [name=due_status_override]) {
+    grid-column: span 5;
+  }
+
+  #expense-form > label:has([name=category_id]),
+  #expense-form > :is(details, .form-span-2:not(label), .launch-responsible-field) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Keep access actions readable while the table scrolls within its card. */
+#page-content .table-wrap table:has(.user-row-actions) {
+  table-layout: fixed;
+  min-inline-size: 890px;
+}
+
+#page-content table:has(.user-row-actions) :is(th, td):nth-child(1) { inline-size: 15%; }
+#page-content table:has(.user-row-actions) :is(th, td):nth-child(2) { inline-size: 18%; }
+#page-content table:has(.user-row-actions) :is(th, td):nth-child(3) { inline-size: 12%; }
+#page-content table:has(.user-row-actions) :is(th, td):nth-child(4) { inline-size: 13%; }
+#page-content table:has(.user-row-actions) :is(th, td):nth-child(5) { inline-size: 10%; }
+#page-content table:has(.user-row-actions) :is(th, td):nth-child(6) { inline-size: 11%; }
+#page-content table:has(.user-row-actions) :is(th, td):nth-child(7) { inline-size: 17%; }
+#page-content table:has(.user-row-actions) :is(th, td):nth-child(8) { inline-size: 4%; }
+
+#page-content table:has(.user-row-actions) td:nth-child(-n+2) {
+  overflow-wrap: anywhere;
+}
+
+#page-content table:has(.user-row-actions) td .badge {
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: normal;
+}
+
+#page-content .user-row-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+#page-content .user-row-actions .button {
+  min-inline-size: 0;
+  min-block-size: 32px;
+  padding-inline: var(--space-1);
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+#page-content .user-row-actions [data-user-password-link] {
+  grid-column: 1 / -1;
+}
+
+#expense-form > details[open] {
+  padding: var(--space-3);
+  border: 1px solid var(--theme-border);
+  border-radius: var(--villa-radius);
+}
+
+#expense-form > details[open] > .form-grid {
+  margin-block-start: var(--space-3);
+}
+
+#expense-form .expense-settlement > .form-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+
+#expense-form .expense-settlement > .form-grid > :is([data-settlement-bank], .help-text) {
+  grid-column: 1 / -1;
+}
+
+#expense-form .launch-responsible-field .button {
+  min-block-size: var(--villa-control-height);
+}
