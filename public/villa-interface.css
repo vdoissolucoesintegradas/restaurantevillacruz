@@ -218,7 +218,11 @@ html[data-theme] .sidebar .brand-caption {
   }
 }
 
-/* Authentication uses the same slate and blue palette as the application. */
+/* Authentication fills the viewport independently of the workspace zoom. */
+body:has(> .login-screen:not([hidden])) {
+  zoom: 1;
+}
+
 html .login-screen {
   color-scheme: dark;
   box-sizing: border-box;
@@ -332,13 +336,14 @@ html .login-screen .login-privacy {
   color: #f6f8fc;
 }
 
-.login-showcase h2 {
+#login-screen .login-showcase h2 {
+  color: #f6f8fc;
   margin: 0 0 8px;
   font-size: clamp(24px, 3vw, 34px);
   line-height: 1.15;
 }
 
-.login-showcase > p {
+#login-screen .login-showcase > p {
   margin: 0 0 20px;
   color: #bfcedd;
   font-size: 15px;
@@ -428,6 +433,7 @@ html .login-screen .login-privacy {
   }
   #login-screen .login-card { grid-column: 1; grid-row: 1; }
   .login-showcase { grid-row: 2; }
+  .login-preview-metrics { grid-template-columns: minmax(0, 1fr); }
 }
 
 .cash-day-detail {
@@ -836,7 +842,7 @@ html[data-theme="dark"] .sidebar .nav-group[open] > .nav-group-toggle {
 
 #page-content .dashboard-sales-metrics .mini-kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
   gap: 8px;
 }
 
@@ -854,6 +860,7 @@ html[data-theme="dark"] .sidebar .nav-group[open] > .nav-group-toggle {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
 
 /* Keep shared popup controls within the available layout width. */
 .modal :is(form, .form-grid > *, .form-stack > *, .modal-header h2, .table-wrap),
@@ -884,4 +891,180 @@ html[data-theme="dark"] .sidebar .nav-group[open] > .nav-group-toggle {
   overflow: auto;
   overscroll-behavior: contain;
   overflow-wrap: anywhere;
+}
+
+/* Shared layout responds to the space left after navigation and account zoom. */
+#page-content {
+  container: villa-page / inline-size;
+}
+
+#page-content > :is(.page-heading, .form-card, .alert-panel) {
+  margin-block-end: 0;
+}
+
+#page-content :is(.page-heading, .section-head, .table-toolbar, .forecast-head),
+.modal .modal-header {
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+#page-content :is(.page-heading, .section-head, .table-toolbar, .forecast-head,
+  .heading-actions, .toolbar-actions, .form-actions, .cash-movement-pagination) {
+  flex-wrap: wrap;
+}
+
+#page-content :is(.page-heading, .section-head, .table-toolbar, .forecast-head,
+  .form-grid, .form-stack, .cash-movement-pagination) > *,
+.modal :is(.form-grid, .form-stack, .modal-header) > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+#page-content :is(h1, h2, h3, .help-text, .hint),
+.modal :is(h2, h3, .help-text, .hint) {
+  overflow-wrap: anywhere;
+}
+
+:is(#page-content, .modal) :is(.form-grid, .form-stack) label {
+  align-content: start;
+}
+
+:is(#page-content, .modal) :is(.form-grid, .form-stack, .filter-row) :is(input, select, textarea) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+:is(#page-content, .modal) .button {
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.modal .modal-header [data-close-modal] {
+  flex: none;
+}
+
+#page-content .period-filter-card {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#page-content .period-filter-controls {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, .8fr);
+}
+
+#page-content .period-filter-controls .period-filter-actions {
+  grid-column: auto;
+}
+
+@container villa-page (min-width: 720px) {
+  #page-content .period-filter-card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+
+@container villa-page (max-width: 760px) {
+  #page-content .pending-toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #page-content .pending-summary {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+@container villa-page (max-width: 620px) {
+  #page-content .notes-summary-row .financial-summary-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container villa-page (max-width: 500px) {
+  #page-content .period-filter-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #page-content .period-filter-controls .period-filter-actions {
+    grid-column: 1 / -1;
+  }
+  #page-content .period-filter-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #page-content .period-filter-controls .period-filter-actions {
+    grid-column: 1 / -1;
+  }
+
+  #page-content .cash-movement-pagination {
+    justify-content: flex-start;
+    gap: var(--space-2);
+  }
+}
+
+@container villa-page (max-width: 345px) {
+  #page-content :is(#attachment-filter-form, #audit-filter-form, #saved-report-form) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #saved-report-form .form-span-2 {
+    grid-column: 1 / -1;
+  }
+
+  #page-content .pending-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #page-content .period-filter-controls,
+  #page-content :is(.financial-summary-kpis, .breakages-summary-kpis),
+  #page-content .notes-summary-row .financial-summary-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1100px) {
+  html[data-theme] .app-topbar .topbar-context {
+    line-height: 1.2;
+  }
+
+  html[data-theme] .app-topbar .topbar-context :is(strong, small) {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  html[data-theme] .app-topbar .topbar-profile {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+}
+
+html[data-theme="dark"] #page-content :is(.forecast-grid, .sales-period-kpis) article {
+  background: var(--theme-soft);
+  border-color: var(--theme-border);
+}
+
+html[data-theme="dark"] #page-content :is(.forecast-grid, .sales-period-kpis) article strong {
+  color: var(--theme-text);
+}
+
+html[data-theme="dark"] #page-content :is(.forecast-grid, .sales-period-kpis) article :is(span, small) {
+  color: var(--theme-muted);
+}
+
+html[data-theme="dark"] #page-content :is(.period-month-filter, .pending-summary span) {
+  background: var(--theme-soft);
+  border-color: var(--theme-border);
+  color: var(--theme-text);
+}
+
+html[data-theme="dark"] #page-content :is(.table-toolbar p, .pending-summary strong) {
+  color: var(--theme-muted);
+}
+
+@container villa-page (max-width: 500px) {
+  #page-content .forecast-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
