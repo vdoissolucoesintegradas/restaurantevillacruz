@@ -855,4 +855,33 @@ html[data-theme="dark"] .sidebar .nav-group[open] > .nav-group-toggle {
   overflow-wrap: anywhere;
 }
 
+/* Keep shared popup controls within the available layout width. */
+.modal :is(form, .form-grid > *, .form-stack > *, .modal-header h2, .table-wrap),
+.settings-page-grid .appearance-palette-tabs > button {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
 
+.modal :is(input, select, textarea, img, video, iframe) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.modal .form-actions,
+.settings-page-grid .appearance-palette-tabs {
+  flex-wrap: wrap;
+}
+
+.modal .form-actions .button,
+.settings-page-grid .appearance-palette-tabs > button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:is(.ctx-menu, .excel-filter-menu) {
+  min-inline-size: 0;
+  max-inline-size: min(320px, var(--floating-width, 100%));
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
