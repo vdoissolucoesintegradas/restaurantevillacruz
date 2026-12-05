@@ -47,9 +47,9 @@
   async function api(url,options={}){
     const method=(options.method||'GET').toUpperCase();const headers=new Headers(options.headers||{});
     if(method!=='GET'&&method!=='HEAD'){headers.set('X-Caminho',encodeURIComponent(pathText()));headers.set('X-CSRF-Token',await getCsrf());if(!(options.body instanceof FormData))headers.set('Content-Type','application/json');}
-    const r=await fetch(url,{...options,headers,credentials:'same-origin'});if(r.status===401){showLogin();throw new Error('Sua sessão expirou. Entre novamente.');}
+    const r=await fetch(url,{...options,headers,credentials:'same-origin'});if(r.status===401&&url!=='/api/auth/login'){showLogin();throw new Error('Sua sessão expirou. Entre novamente.');}
     const type=r.headers.get('content-type')||'';const data=type.includes('application/json')?await r.json():r;
-    if(!r.ok)throw new Error(data.error||'Não foi possível concluir a operação.');return data;
+    if(!r.ok)throw Object.assign(new Error(data.error||'Não foi possível concluir a operação.'),{status:r.status});return data;
   }
   async function post(url,body){return api(url,{method:'POST',body:JSON.stringify(body)});}
   const zoomOptions = [75, 80, 85, 90, 95, 100, 105, 110];
@@ -341,16 +341,14 @@
   function paymentMethodOptions(methods,selected=''){return methods.filter(method=>method.active).map(method=>`<option value="${esc(method.id)}" data-bank="${esc(method.bank_account_id||'')}" data-fee-applicable="${method.fee_applicable?'true':'false'}" ${selected===method.id?'selected':''}>${esc(method.name)}${method.card_brand?' · '+esc(method.card_brand):''}</option>`).join('');}
   function expenseDueStatusOptions(){return `<option value="">Automático pela data</option><option value="X">X</option><option value="VENCE_HOJE">VENCE HOJE</option>${Array.from({length:365},(_,i)=>{const days=i+1;return `<option value="DAYS:${days}">${days} ${days===1?'DIA':'DIAS'} PRA VENCER</option>`;}).join('')}<option value="VENCEU">VENCEU</option>`;}
   function invoiceLookupMarkup(){
-    return `<details class="form-span-2">
-      <summary class="button secondary">Consultar NF-e pela chave de acesso</summary>
-      <div class="form-grid">
-        <label class="form-span-2">Chave de acesso da NF-e
-          <input data-invoice-access-key type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="44 dígitos do DANFE" aria-describedby="invoice-lookup-hint">
-          <span class="hint" id="invoice-lookup-hint">O Portal Nacional da NF-e abre em outra aba para a verificação de segurança.</span>
-        </label>
-        <div class="form-actions"><button type="button" class="button secondary" data-action="lookup-invoice">Abrir consulta no portal</button></div>
+    return `<div class="form-span-2 expense-invoice-header" data-invoice-lookup>
+      <div class="form-grid expense-invoice-key">
+        <label for="invoice-access-key" class="form-span-2">Chave de acesso da NF-e</label>
+        <input id="invoice-access-key" name="invoice_access_key" maxlength="60" data-invoice-access-key type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="44 dígitos do DANFE" aria-describedby="invoice-lookup-hint">
+        <button type="button" class="button secondary" data-action="lookup-invoice">Consultar NF-e</button>
+        <span class="hint form-span-2" id="invoice-lookup-hint">Abre o Portal Nacional da NF-e em outra aba.</span>
       </div>
-    </details>`;
+    </div>`;
   }
 
   function lookupInvoice(input){
@@ -364,8 +362,66 @@
     portal.search=new URLSearchParams({nfe:key,tipoConsulta:'resumo',tipoConteudo:'7PhJ+gAVw2g='});
     window.open(portal.href,'_blank','noopener,noreferrer');
   }
-  function expenseFormMarkup(methods=[],suppliers=[],editCategories=null){const boleto=methods.find(m=>m.active&&m.name.trim().toLowerCase()==="boleto");const objectOptions=`<optgroup label="OBJETOS DE NEGÓCIO"><option value="INSUMOS">INSUMOS</option><option value="DESCARTÁVEIS">DESCARTÁVEIS</option><option value="LIMPEZA">LIMPEZA</option></optgroup><optgroup label="DESPESAS"><option value="MANUTENÇÃO">MANUTENÇÃO</option><option value="UTENSÍLIOS">UTENSÍLIOS</option><option value="INVESTIMENTO">INVESTIMENTO</option></optgroup>`;return `<form id="expense-form" class="form-grid">${invoiceLookupMarkup()}<label>Data<input name="issue_date" type="date" value="${today()}" required></label><label>Fornecedor<div class="select-add"><select name="supplier_id" required><option value="">Selecione</option>${suppliers.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select><button type="button" class="icon-button" data-action="add-supplier-from-expense" aria-label="Adicionar fornecedor" title="Adicionar fornecedor">＋</button></div></label><label>Nº NF<input name="document_number" maxlength="120" placeholder="Número da nota"></label><label>Valor (R$)<input name="total" inputmode="decimal" required placeholder="0,00"></label><label>Vencimento<input name="due_date" type="date"></label><label>Status vencimento<select name="due_status_override" data-expense-due-status>${expenseDueStatusOptions()}</select><span class="hint" data-expense-due-preview></span></label><div class="form-section-title">Categorias da NF</div><label>Categoria 1<select name="business_object" required><option value="">Selecione</option>${objectOptions}</select></label><label>Categoria 2<select name="secondary_business_object"><option value="">Sem segunda categoria</option>${objectOptions}</select></label><label data-expense-split hidden>Valor da categoria 1 (R$)<input name="business_object_amount" inputmode="decimal" placeholder="0,00" disabled></label><label data-expense-split hidden>Valor da categoria 2 (R$)<input name="secondary_business_object_amount" inputmode="decimal" placeholder="0,00" disabled></label><output class="hint form-span-2" data-expense-split data-expense-split-status aria-live="polite" hidden></output><label class="form-span-2">Obs<input name="notes" maxlength="2000" placeholder="Observações da nota"></label><label class="form-span-2">Nota ou comprovante<input name="attachment" type="file" accept=".xml,.pdf,.png,.jpg,.jpeg"><span class="hint">XML, PDF, JPG ou PNG · até 10 MB</span></label>${editCategories?'<label>Categoria DRE<select name="category_id">'+selectOptions(editCategories,'expense')+'</select></label>':''}<div class="form-section-title">Pagamento da nota</div><label>Condição de pagamento<select name="payment_terms"><option value="single">À vista · 1 parcela</option><option value="installments">Parcelado</option></select></label><label>Quantidade de parcelas<input name="installment_count" type="number" min="1" max="120" value="1" data-expense-installments></label><label>Forma de pagamento<select name="payment_method" data-expense-payment-method><option value="">A definir</option>${paymentMethodOptions(methods, boleto?.id || "")}${boleto ? "" : '<option value="Boleto" selected>Boleto</option>'}</select><span class="hint" data-expense-payment-hint>Escolha a forma; registre o pagamento abaixo ou mantenha a nota em aberto.</span></label><div class="form-actions"><button class="button primary" type="submit">Salvar nota</button></div></form>`;}
-  function bindExpensePaymentOptions(form,methods){const terms=form?.elements?.payment_terms,count=form?.elements?.installment_count,method=form?.elements?.payment_method,hint=form?.querySelector?.('[data-expense-payment-hint]');if(!terms||!count)return;const syncTerms=()=>{const installments=Math.max(1,Math.min(120,Number(count.value)||1));terms.value=installments>1?'installments':'single';count.disabled=terms.value==='single';if(terms.value==='single')count.value='1';};terms.addEventListener('change',()=>{if(terms.value==='single')count.value='1';else if(Number(count.value)<2)count.value='2';syncTerms();});count.addEventListener('input',syncTerms);count.addEventListener('change',syncTerms);method?.addEventListener('change',()=>{const selected=methods.find(item=>item.id===method.value);if(!hint)return;hint.textContent=selected?`${selected.bank_account_name?`Conta sugerida para esta forma: ${selected.bank_account_name}. Confirme a origem ao registrar o pagamento.`:'A origem do dinheiro será escolhida ao registrar cada pagamento.'}${selected.fee_applicable?' Esta forma pode ter taxa de maquininha.':''}`:'Escolha a forma e registre o pagamento abaixo ou mantenha a nota em aberto.';});syncTerms();method?.dispatchEvent(new Event('change'));}
+  function expenseFormMarkup(methods=[],suppliers=[],editCategories=null){const objectOptions=`<optgroup label="OBJETOS DE NEGÓCIO"><option value="INSUMOS">INSUMOS</option><option value="DESCARTÁVEIS">DESCARTÁVEIS</option><option value="LIMPEZA">LIMPEZA</option></optgroup><optgroup label="DESPESAS"><option value="MANUTENÇÃO">MANUTENÇÃO</option><option value="UTENSÍLIOS">UTENSÍLIOS</option><option value="INVESTIMENTO">INVESTIMENTO</option></optgroup>`;return `<form id="expense-form" class="form-grid">${invoiceLookupMarkup()}<label>Data<input name="issue_date" type="date" value="${today()}" required></label><label>Fornecedor<div class="select-add"><select name="supplier_id" required><option value="">Selecione</option>${suppliers.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select><button type="button" class="icon-button" data-action="add-supplier-from-expense" aria-label="Adicionar fornecedor" title="Adicionar fornecedor">＋</button></div></label><label>Nº NF<input name="document_number" maxlength="120" placeholder="Número da nota"></label><label>Valor (R$)<input name="total" inputmode="decimal" required placeholder="0,00"></label><label>Vencimento<input name="due_date" type="date"></label><label>Status vencimento<select name="due_status_override" data-expense-due-status>${expenseDueStatusOptions()}</select><span class="hint" data-expense-due-preview></span></label><div class="form-section-title">Categorias da NF</div><div class="form-span-2 expense-category-grid"><div><label>Categoria 1<select name="business_object" required><option value="">Selecione</option>${objectOptions}</select></label><label>Valor da categoria 1 (R$)<input name="business_object_amount" inputmode="decimal" placeholder="0,00"></label><span class="hint" data-product-total="primary" hidden></span></div><div><label>Categoria 2<select name="secondary_business_object"><option value="">Sem segunda categoria</option>${objectOptions}</select></label><label>Valor da categoria 2 (R$)<input name="secondary_business_object_amount" inputmode="decimal" placeholder="0,00"></label><span class="hint" data-product-total="secondary" hidden></span></div></div><output class="hint form-span-2" data-expense-split-status aria-live="polite" hidden></output><label class="form-span-2">Obs<input name="notes" maxlength="2000" placeholder="Observações da nota"></label><label class="form-span-2">Nota ou comprovante<input name="attachment" type="file" accept=".xml,.pdf,.png,.jpg,.jpeg"><span class="hint">XML, PDF, JPG ou PNG · até 10 MB</span></label>${editCategories?'<label>Categoria DRE<select name="category_id">'+selectOptions(editCategories,'expense')+'</select></label>':''}<div class="form-section-title">Pagamento da nota</div><label>Condição de pagamento<select name="payment_terms"><option value="single">Parcela única</option><option value="installments">Parcelado</option></select></label><label>Quantidade de parcelas<input name="installment_count" type="number" min="1" max="120" value="1" data-expense-installments></label><label>Forma de pagamento<select name="payment_method" data-expense-payment-method><option value="">A definir</option>${expensePaymentMethodOptions(methods)}</select></label><fieldset class="form-span-2 linked-receipt" data-boleto-schedule hidden><legend>Vencimentos do pagamento</legend><div class="form-grid"><label class="form-span-2">Preencher vencimentos<select data-boleto-preset><option value="manual">Informar datas manualmente</option><option value="30-60-90">30/60/90 dias da emissão</option></select></label><div class="form-grid form-span-2" data-boleto-dates></div></div></fieldset><div class="form-actions"><button class="button primary" type="submit">Salvar nota</button></div></form>`;}
+  function expenseMethodKind(name){
+    const value=String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    return ['dinheiro','pix','debito','credito','boleto'].find(kind=>value.includes(kind));
+  }
+  function expensePaymentMethodOptions(methods){
+    const boleto=methods.find(method=>method.active&&expenseMethodKind(method.name)==="boleto");
+    const defaults={pix:'PIX',dinheiro:'Dinheiro',debito:'Cartão de débito',credito:'Cartão de crédito',boleto:'Boleto'};
+    return paymentMethodOptions(methods,boleto?.id)+Object.entries(defaults).filter(([kind])=>!methods.some(m=>m.active&&expenseMethodKind(m.name)===kind)).map(([kind,label])=>`<option value="${label}"${kind==='boleto'?' selected':''}>${label}</option>`).join('');
+  }
+  function bindExpensePaymentOptions(form,methods,expense){
+    const {payment_terms:terms,installment_count:count,payment_method:method,issue_date:issue,due_date:due,settlement_source:source}=form.elements;
+    const schedule=form.querySelector('[data-boleto-schedule]'), dates=form.querySelector('[data-boleto-dates]'), preset=form.querySelector('[data-boleto-preset]');
+    const locked=Number(expense?.paid_cents)>0;
+    const methodKind=()=>expenseMethodKind(methods.find(item=>item.id===method.value)?.name||method.value);
+    const saved=expense?.installments?.map(item=>d10(item.due_date))||[];
+    let customDates=[];
+    const updateFirst=()=>{due.value=dates.querySelector('input')?.value||'';due.dispatchEvent(new Event('change'));};
+    const refresh=()=>{
+      const boleto=methodKind()==='boleto',size=Math.max(1,Math.min(120,Math.trunc(Number(count.value)||1)));
+      terms.value=size>1?'installments':'single';
+      count.disabled=locked||size===1;
+      const showSchedule=boleto||size>1;
+      schedule.hidden=!showSchedule;
+      schedule.disabled=!showSchedule;
+      due.closest('label').hidden=showSchedule;
+      if(!showSchedule)return;
+      if(dates.children.length!==size){
+        [...dates.querySelectorAll('input')].forEach((input,i)=>{customDates[i]=input.value;});
+        dates.innerHTML=Array.from({length:size},(_,i)=>`<label>Parcela ${i+1}<input type="date" data-boleto-date ${locked?'readonly':'required'}></label>`).join('');
+        [...dates.querySelectorAll('input')].forEach((input,i)=>{input.value=customDates[i]??saved[i]??(i===0?due.value:'');});
+      }
+      updateFirst();
+    };
+    const applyPreset=()=>{
+      if(preset.value!=='30-60-90'||!issue.value)return;
+      count.value='3';refresh();
+      [...dates.querySelectorAll('input')].forEach((input,i)=>{
+        const date=new Date(issue.value+'T12:00:00Z');
+        date.setUTCDate(date.getUTCDate()+30*(i+1));
+        input.value=date.toISOString().slice(0,10);
+      });
+      updateFirst();
+    };
+    terms.disabled=preset.disabled=locked;
+    terms.addEventListener('change',()=>{preset.value='manual';count.value=terms.value==='single'?'1':'2';refresh();});
+    count.addEventListener('change',()=>{preset.value='manual';refresh();});
+    dates.addEventListener('change',()=>{preset.value='manual';updateFirst();});
+    preset.addEventListener('change',applyPreset);
+    issue.addEventListener('change',applyPreset);
+    method.addEventListener('change',()=>{
+      if(source){
+        const kind=methodKind();
+        if(source.value!=='pending'&&kind)source.value=kind==='dinheiro'?'cash':'bank';
+        source.dispatchEvent(new Event('change'));
+      }
+      refresh();
+    });
+    refresh();
+  }
 
   async function renderSales() {
     const currentDate=today(),defaultFrom=currentDate.slice(0,7)+'-01';
@@ -403,7 +459,7 @@
 
   // Filtros de "Contas e notas": aplicados na tela e mantidos ao recarregar a página de despesas.
   const expenseDay=v=>String(v||'').slice(0,10);
-  function expenseFilterAttrs(r){const search=[r.supplier,r.document_number,r.description,r.notes,r.nature,r.category_name,r.business_object,r.secondary_business_object,r.operation_nature].filter(Boolean).join(' ').toLocaleLowerCase('pt-BR');return ` data-expense-row data-expense-id="${esc(r.id)}" data-f-total="${esc(r.total_cents)}" data-f-status="${esc(expenseDueStatusLabel(expenseDay(r.due_date),r.due_status_override))}" data-f-category="${esc(r.category_name||'Sem classificação')}" data-f-nature="${esc((r.nature||'Não informada').trim().toLocaleLowerCase('pt-BR'))}" data-f-issue="${esc(expenseDay(r.issue_date))}" data-f-due="${esc(expenseDay(r.due_date))}" data-f-accrual="${esc(expenseDay(r.accrual_date))}" data-f-search="${esc(search)}"`;}
+  function expenseFilterAttrs(r){const search=[r.supplier,r.payment_method,r.responsible_name,r.responsible_role,r.invoice_access_key,r.document_number,r.description,r.notes,r.nature,r.category_name,r.business_object,r.secondary_business_object,r.operation_nature].filter(Boolean).join(' ').toLocaleLowerCase('pt-BR');return ` data-expense-row data-expense-id="${esc(r.id)}" data-f-total="${esc(r.total_cents)}" data-f-status="${esc(expenseDueStatusLabel(expenseDay(r.due_date),r.due_status_override))}" data-f-category="${esc(r.category_name||'Sem classificação')}" data-f-nature="${esc((r.nature||'Não informada').trim().toLocaleLowerCase('pt-BR'))}" data-f-issue="${esc(expenseDay(r.issue_date))}" data-f-due="${esc(expenseDay(r.due_date))}" data-f-accrual="${esc(expenseDay(r.accrual_date))}" data-f-search="${esc(search)}"`;}
   function expenseFiltersMarkup(rows){const f=state.expenseFilters||(state.expenseFilters={});const distinct=(values,order=[])=>[...new Set(values)].sort((a,b)=>{const ia=order.indexOf(a),ib=order.indexOf(b);return ia!==-1||ib!==-1?(ia===-1?99:ia)-(ib===-1?99:ib):a.localeCompare(b,'pt-BR');});const opts=(list,selected,all)=>`<option value="">${all}</option>`+list.map(v=>`<option value="${esc(v)}"${v===selected?' selected':''}>${esc(v)}</option>`).join('');
     const statuses=distinct(rows.map(r=>expenseDueStatusLabel(expenseDay(r.due_date),r.due_status_override)),['SEM PREENCHER','X','VENCE HOJE','VENCEU']),cats=distinct(rows.map(r=>r.category_name||'Sem classificação')),natureLabels=new Map();rows.forEach(r=>{const label=(r.nature||'Não informada').trim(),key=label.toLocaleLowerCase('pt-BR');if(!natureLabels.has(key))natureLabels.set(key,label);});const natureList=[...natureLabels].sort((a,b)=>a[1].localeCompare(b[1],'pt-BR'));
     return `<div class="expense-list-filters" id="expense-list-filters"><label class="expense-filter-search">Buscar<input type="search" data-expense-filter="q" value="${esc(f.q||'')}" placeholder="Fornecedor, documento ou descrição"></label><label>Status<select data-expense-filter="status">${opts(statuses,f.status,'Todos')}</select></label><label>Categoria<select data-expense-filter="category">${opts(cats,f.category,'Todas')}</select></label><label>Natureza<select data-expense-filter="nature"><option value="">Todas</option>${natureList.map(([key,label])=>`<option value="${esc(key)}"${key===f.nature?' selected':''}>${esc(label)}</option>`).join('')}</select></label><label>Período por<select data-expense-filter="date_field">${[['issue','Emissão'],['due','Vencimento'],['accrual','Competência']].map(([v,l])=>`<option value="${v}"${(f.date_field||'issue')===v?' selected':''}>${l}</option>`).join('')}</select></label><label>De<input type="date" data-expense-filter="from" value="${esc(f.from||'')}"></label><label>Até<input type="date" data-expense-filter="to" value="${esc(f.to||'')}"></label><div class="expense-filter-actions"><button type="button" class="button secondary" data-expense-filter-clear>Limpar filtros</button></div></div>`;}
@@ -441,6 +497,15 @@
     return categories.filter(([category])=>category)
       .map(([category,amount])=>'<div>'+esc(category)+' · '+brl(amount)+'</div>').join('')||'-';
   }
+  function expensePaymentSummary(expense){
+    const person=[expense.responsible_name,expense.responsible_role].filter(Boolean).join(' - ');
+    const payments=expense.payments||[];
+    const due=expenseMethodKind(expense.payment_method)==='boleto'?(expense.installments||[]).filter(item=>item.due_date).map(item=>esc(item.installment_number)+'ª: '+dateBR(item.due_date)):[];
+    return '<strong>'+esc(expense.payment_method||'A definir')+'</strong>'+
+      (person?'<div class="muted">'+esc(person)+'</div>':'')+
+      (due.length?'<div class="muted">Vencimentos: '+due.join(' · ')+'</div>':'')+
+      (payments.length?'<div>Pagamentos: '+payments.map(item=>dateBR(item.paid_on)+' ('+brl(item.amount_cents)+')').join(' · ')+'</div>':'<div class="muted">Sem pagamento registrado</div>');
+  }
   async function renderExpenses(){
     if(!state.expenseFilters){const month=today().slice(0,7),[year,number]=month.split('-').map(Number);state.expenseFilters={date_field:'issue',from:month+'-01',to:month+'-'+String(new Date(Date.UTC(year,number,0)).getUTCDate()).padStart(2,'0')};}
     const [allRows,recurrences,categoriesList]=await Promise.all([expenseRowsForUnit(),api(`/api/expenses/recurrences?unit_id=${state.unit.id}`),categories()]);
@@ -452,15 +517,15 @@
       const canPay=r.status==='open';
       const action=r.status==='review'?'<button class="button secondary small" data-review-expense="'+esc(r.id)+'">Revisar rascunho</button>':canPay?'<button class="button secondary small" data-action="pay-expense" data-id="'+esc(r.id)+'" data-supplier="'+esc(r.supplier)+'" data-total="'+esc(r.total_cents)+'" data-count="'+esc(r.installment_count)+'">Registrar pagamento</button>':badge(r.derived_status==='Paga'?'Quitada':r.derived_status,r.derived_status==='Paga'?'green':'gray');
       const dueStatus=expenseDueStatusLabel(expenseDay(r.due_date),r.due_status_override),dueTone=dueStatus==='VENCEU'?'red':dueStatus==='VENCE HOJE'||/^([1-7]) DIAS? PRA VENCER$/.test(dueStatus)?'amber':'gray';
-      return '<tr'+ctxAttrs('expense',r.id,'Despesa de '+r.supplier)+expenseFilterAttrs(r)+(r.status==='cancelled'?' class="is-deleted"':'')+'><td>'+dateBR(r.issue_date)+'</td><td><strong>'+esc(r.supplier)+'</strong></td><td>'+esc(r.document_number||'—')+(r.description?'<div class="muted">'+esc(r.description)+'</div>':'')+'</td><td class="money">'+brl(r.total_cents)+'</td><td>'+dateBR(r.due_date)+'</td><td>'+badge(dueStatus,dueTone)+'</td><td>'+expenseConsumptionLines(r)+'</td><td>'+esc(r.operation_nature||'—')+'</td><td>'+esc(r.notes||'—')+'</td><td>'+action+'</td>'+rowMenu()+'</tr>';
-    }).join('')+(rows.length?'<tr data-expense-filter-empty hidden><td colspan="11" class="empty-state">Nenhum lançamento corresponde aos filtros.</td></tr>':'')||rowEmpty(11,'Nenhuma nota cadastrada.');
+      return '<tr'+ctxAttrs('expense',r.id,'Despesa de '+r.supplier)+expenseFilterAttrs(r)+(r.status==='cancelled'?' class="is-deleted"':'')+'><td>'+dateBR(r.issue_date)+'</td><td><strong>'+esc(r.supplier)+'</strong></td><td>'+esc(r.document_number||'—')+(r.description?'<div class="muted">'+esc(r.description)+'</div>':'')+'</td><td class="money">'+brl(r.total_cents)+'</td><td>'+dateBR(r.due_date)+'</td><td>'+expensePaymentSummary(r)+'</td><td>'+badge(dueStatus,dueTone)+'</td><td>'+expenseConsumptionLines(r)+'</td><td>'+esc(r.operation_nature||'—')+'</td><td>'+esc(r.notes||'—')+'</td><td>'+action+'</td>'+rowMenu()+'</tr>';
+    }).join('')+(rows.length?'<tr data-expense-filter-empty hidden><td colspan="12" class="empty-state">Nenhum lançamento corresponde aos filtros.</td></tr>':'')||rowEmpty(12,'Nenhuma nota cadastrada.');
     const installments=rows.flatMap(expense=>(expense.installments||[]).map(item=>{
       const amount=BigInt(item.amount_cents||0),paid=BigInt(item.paid_cents||0),remaining=amount>paid?amount-paid:0n;
       const due=item.due_date||null,paidOff=remaining===0n||expense.status==='paid',cancelled=expense.status==='cancelled';
       const status=cancelled?'Cancelada':paidOff?'Paga':!due?'Sem vencimento':due<today()?'Vencida':due<=new Date(Date.now()+7*86400000).toISOString().slice(0,10)?'Vence em breve':'Em aberto';
       const tone=status==='Vencida'?'red':status==='Vence em breve'?'amber':status==='Paga'?'green':'gray';
       const action=remaining>0n&&!cancelled&&expense.status==='open'?'<button class="button secondary small" data-action="pay-expense" data-id="'+esc(expense.id)+'" data-supplier="'+esc(expense.supplier)+'" data-total="'+esc(expense.total_cents)+'" data-count="'+esc(expense.installment_count)+'" data-installment="'+esc(item.installment_number)+'">Pagar parcela</button>':'—';
-      return {due:due||'9999-12-31',html:'<tr data-status="'+esc(status)+'"'+ctxAttrs('installment',expense.id,'Parcela '+item.installment_number+' · '+expense.supplier)+(cancelled?' class="is-deleted"':'')+'><td>'+dateBR(due)+'</td><td>'+esc(item.installment_number)+'ª de '+esc(expense.installment_count)+'</td><td><strong>'+esc(expense.supplier)+'</strong><div class="muted">'+esc(expense.description)+'</div></td><td>'+esc(expense.category_name||'Sem classificação')+'</td><td class="money">'+brl(amount.toString())+'</td><td class="money">'+brl(paid.toString())+'</td><td class="money">'+brl(remaining.toString())+'</td><td>'+badge(status,tone)+'</td><td>'+action+'</td>'+rowMenu()+'</tr>'};
+      return {due:due||'9999-12-31',html:'<tr data-status="'+esc(status)+'"'+ctxAttrs('installment',expense.id,'Parcela '+item.installment_number+' · '+expense.supplier)+(cancelled?' class="is-deleted"':'')+'><td>'+dateBR(due)+'</td><td>'+esc(item.installment_number)+'ª de '+esc(expense.installment_count)+'</td><td><strong>'+esc(expense.supplier)+'</strong><div class="muted">' +esc(expense.description)+'</div><div class="muted">'+esc(expense.payment_method||'')+'</div></td><td>'+esc(expense.category_name||'Sem classificação')+'</td><td class="money">'+brl(amount.toString())+'</td><td class="money">'+brl(paid.toString())+(expense.payments||[]).filter(p=>p.installment_number===item.installment_number).map(p=>'<div class="muted">'+dateBR(p.paid_on)+'</div>').join('')+'</td><td class="money">'+brl(remaining.toString())+'</td><td>'+badge(status,tone)+'</td><td>'+action+'</td>'+rowMenu()+'</tr>'};
     })).sort((a,b)=>a.due.localeCompare(b.due));
     const agenda=installments.map(item=>item.html).join('')||rowEmpty(10,'Nenhuma parcela cadastrada.');
     const overdueInstallments=installments.filter(item=>item.html.includes('data-status="Vencida"')).length;
@@ -472,7 +537,7 @@
     state.cache.recurrenceForm=recurrenceForm;const recurrenceCard=`<section class="card form-card expense-major-card" data-order-card="recurrences"><div class="section-head"><div><h2>Despesas recorrentes</h2><p>Gere rascunhos para conferência; nenhum pagamento é automático.</p></div><div class="section-head-tools">${recurrenceForm?'<button class="button secondary" type="button" data-do="recurrence-new">＋ Cadastrar recorrência</button>':''}${cardOrderActionsMarkup('recurrences','Despesas recorrentes')}</div></div>${table(['Fornecedor / descrição','Frequência','Próximo vencimento','Valor esperado','Ação'],recurrenceRows)}</section>`;
     content().innerHTML=heading(scope==='all'?'Lançamento de notas':`${{objects:'Objetos de negócio',despesas:'Despesas'}[scope]||scope} · Lançamento de notas`,'Registre notas na sequência da planilha e acompanhe os vencimentos.', '<button class="button primary" data-action="new-expense">＋ Registrar nota</button>')+summary+recurrenceCard+
       '<section class="card table-card expense-major-card installment-agenda" data-order-card="agenda"><div class="table-toolbar"><div><h2>Agenda de parcelas</h2><p>Vencimentos e saldos organizados por data.</p></div><div class="section-head-tools"><select id="expense-filter" class="period-control"><option value="">Todos os status</option><option>Vencida</option><option>Vence em breve</option><option>Em aberto</option><option>Paga</option><option>Cancelada</option><option>Excluída</option></select>'+cardOrderActionsMarkup('agenda','Agenda de parcelas')+'</div></div>'+table(['Vencimento','Parcela','Fornecedor / descrição','Categoria','Valor','Pago','Saldo','Situação','Ação',''],agenda)+'</section>'+
-      '<section class="card table-card expense-major-card expense-overview-table" data-order-card="notes"><div class="table-toolbar expense-table-toolbar"><div><h2>Notas</h2><p class="cash-ledger-subtitle">Mais recentes primeiro · <span id="expense-list-count">'+rows.length+' notas</span></p></div><div class="section-head-tools"><div class="expense-pagination"><label>Notas por página<select id="expense-page-size">'+[25,50,100,200,500].map(size=>`<option value="${size}"${(state.expensePageSize||25)===size?' selected':''}>${size}</option>`).join('')+'</select></label><button type="button" class="button secondary small" data-expense-page-prev aria-label="Página anterior">‹</button><span id="expense-page-label"></span><button type="button" class="button secondary small" data-expense-page-next aria-label="Próxima página">›</button></div>'+cardOrderActionsMarkup('notes','Notas')+'</div></div>'+table(['Data','Fornecedor','Nº NF','Valor','Vencimento','Status vencimento','Obj. negócio','Nat. operação','Obs','Ação',''],list)+'</section>';
+      '<section class="card table-card expense-major-card expense-overview-table" data-order-card="notes"><div class="table-toolbar expense-table-toolbar"><div><h2>Notas</h2><p class="cash-ledger-subtitle">Mais recentes primeiro · <span id="expense-list-count">'+rows.length+' notas</span></p></div><div class="section-head-tools"><div class="expense-pagination"><label>Notas por página<select id="expense-page-size">'+[25,50,100,200,500].map(size=>`<option value="${size}"${(state.expensePageSize||25)===size?' selected':''}>${size}</option>`).join('')+'</select></label><button type="button" class="button secondary small" data-expense-page-prev aria-label="Página anterior">‹</button><span id="expense-page-label"></span><button type="button" class="button secondary small" data-expense-page-next aria-label="Próxima página">›</button></div>'+cardOrderActionsMarkup('notes','Notas')+'</div></div>'+table(['Data','Fornecedor','Nº NF','Valor','Vencimento','Pagamento / responsável','Status vencimento','Obj. negócio','Nat. operação','Obs','Ação',''],list)+'</section>';
     $('#expense-filter').addEventListener('change',e=>filterAgenda(e.target.value));
     bindExpenseFilters();
     bindCardReordering(content(),'expenses');
@@ -527,26 +592,30 @@
       list.append(row);
     };
     const actions=form.querySelector('.form-actions');
-    const children=[...form.querySelector('.cash-fields-grid').children];
-    function groupDetails(title,controls){
+    const identification=form.querySelector('.cash-fields-grid');
+    function groupDetails(title,children){
       const details=document.createElement('details');
       details.className='form-span-2';
       const summary=document.createElement('summary');
       summary.textContent=title;
       const grid=document.createElement('div');
       grid.className='cash-fields-grid';
-      grid.append(...controls);
+      grid.append(...children);
       details.append(summary,grid);
       return details;
     }
-    const receiptDetails=groupDetails('Dados do comprovante e vendas',children.slice(3,-2));
-    children.slice(-2).forEach(child=>child.remove());
+    const children=[...identification.children];
+    const finalizersIndex=children.length-2;
+    const receiptDetails=groupDetails('Dados do comprovante e vendas',children.slice(3,finalizersIndex));
+    children[finalizersIndex].remove();
+    children[finalizersIndex+1].remove();
     const acknowledgement=form.elements.receipt_acknowledged.closest('label');
-    const cards=groupDetails('Operações de cartões',[...section.children].slice(1,-1));
-    const paymentFields=closeFields.slice(1).flatMap(([key])=>[
+    const cards=groupDetails('Operações de cartões', [...section.children].slice(1,-1));
+    const finalizerControls=closeFields.slice(1).flatMap(([key])=>[
       form.elements[key].closest('label'),form.elements['receipt_typed_'+key].closest('label')
     ]);
-    form.querySelector('[data-close-check]').before(groupDetails('Conferir valores por forma de pagamento',paymentFields));
+    const finalizers=groupDetails('Conferir valores por forma de pagamento',finalizerControls);
+    form.querySelector('[data-close-check]').before(finalizers);
     actions.before(receiptDetails,cards,acknowledgement);
     section.remove();
     form.addEventListener('invalid',event=>{
@@ -848,7 +917,7 @@
   const auditActionLabels={create:'Criou',update:'Alterou',delete:'Excluiu',restore:'Restaurou',payment:'Registrou pagamento',open:'Abriu',close:'Fechou',reverse:'Estornou',reopen:'Reabriu',receive:'Recebeu',preview:'Pré-visualizou',commit:'Confirmou importação',legacy_import:'Carga de planilhas',upload:'Anexou arquivo',download:'Baixou arquivo',set:'Definiu',confirm:'Confirmou',approve:'Aprovou',activate:'Reativou',deactivate:'Desativou'};
   const auditEntityLabels={sale:'Faturamento',expense:'Despesa',expense_payment:'Pagamento de despesa',cash_movement:'Movimento de caixa',cash_session:'Turno de caixa',bank_account:'Conta bancária',bank_movement:'Movimento bancário',payment_method:'Forma de pagamento',user:'Usuário',product:'Produto',supplier:'Fornecedor',category:'Categoria',setting:'Configuração',branding:'Logo do sistema',budget_plan:'Orçamento',period:'Período',purchase_order:'Pedido de compra',import_batch:'Importação',attachment:'Anexo',stock_movement:'Movimentação de estoque',stock_lot:'Lote de estoque',saved_report:'Relatório salvo',recurring_expense_template:'Recorrência de despesa',product_catalog_option:'Opção de cadastro',operational_task:'Tarefa',stock_count:'Contagem de estoque'};
   async function renderAudit(){const values=state.auditFilters||{},params=new URLSearchParams({unit_id:state.unit.id,...Object.fromEntries(Object.entries(values).filter(([,v])=>v))}),[rows,users]=await Promise.all([api(`/api/audit?${params}`),api(`/api/audit/users?unit_id=${state.unit.id}`)]);const opts=(map,current)=>Object.entries(map).map(([k,l])=>`<option value="${esc(k)}"${current===k?' selected':''}>${esc(l)}</option>`).join('');const html=rows.map(r=>`<tr><td>${new Date(r.created_at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})}</td><td>${esc(r.user_name||'Sistema')}</td><td class="audit-path">${r.ui_path?esc(r.ui_path):'<span class="muted">Sem caminho (registro antigo ou automático)</span>'}</td><td><strong>${esc(auditActionLabels[r.action]||r.action)}</strong> · ${esc(auditEntityLabels[r.entity_type]||r.entity_type)} <span class="muted">${esc(r.entity_id||'')}</span></td><td>${esc(r.reason||'—')}</td><td><details><summary>Ver alterações</summary><pre class="audit-diff">${esc(JSON.stringify({antes:r.before_data,depois:r.after_data},null,2))}</pre></details></td></tr>`).join('')||rowEmpty(6,'Nenhum evento corresponde aos filtros.');content().innerHTML=`${heading('Auditoria','Pesquise alterações por período, autor, ação, registro ou pelo caminho que a pessoa fez na tela.') }<section class="card form-card"><form id="audit-filter-form" class="form-grid"><label>De<input name="from" type="date" value="${esc(values.from||'')}"></label><label>Até<input name="to" type="date" value="${esc(values.to||'')}"></label><label>Autor<select name="user_id"><option value="">Todos</option>${users.map(u=>`<option value="${esc(u.id)}" ${values.user_id===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select></label><label>Ação<select name="action"><option value="">Todas</option>${opts(auditActionLabels,values.action)}</select></label><label>Tipo de registro<select name="entity_type"><option value="">Todos</option>${opts(auditEntityLabels,values.entity_type)}</select></label><label>Caminho contém<input name="caminho" value="${esc(values.caminho||'')}" placeholder="Ex.: Despesas e notas"></label><label>ID do registro<input name="entity_id" value="${esc(values.entity_id||'')}"></label><div class="form-actions"><button class="button secondary">Aplicar filtros</button></div></form></section><div class="alert-panel">Exibindo até 500 eventos. O caminho mostra o menu, a página, o botão e a ação, com os mesmos nomes da tela. Valores anteriores e novos são dados de auditoria e devem ser interpretados junto ao motivo e registro de origem.</div><section class="card table-card"><div class="table-toolbar"><h2>Eventos encontrados · ${rows.length}</h2></div>${table(['Data e hora','Usuário','Caminho percorrido','O que foi feito','Justificativa','Valores anteriores / novos'],html)}</section>`;}
-  async function renderUsers(){const users=await api(`/api/admin/users?unit_id=${state.unit.id}`);state.cache.users=Object.fromEntries(users.map(u=>[u.id,u]));const rows=users.map(u=>`<tr${ctxAttrs('user',u.id,'Usuário '+u.name)}><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(roleNames[u.role]||u.role)}</td><td>${u.role==='admin'?badge('Acesso total','green'):u.permissions?badge('Personalizado · '+u.permissions.length+' permissões','amber'):badge('Padrão do perfil','gray')}</td><td>${badge(u.active?'Ativo':'Inativo',u.active?'green':'gray')}</td><td>${u.must_change_password?badge('Troca pendente','amber'):badge('Atualizada','green')}</td><td>${u.id===state.user.id?badge('Sessão atual'): `<div class="payment-method-actions user-row-actions"><button class="button secondary small" data-user-password-link="${esc(u.id)}">Gerar link de troca</button><button class="button secondary small" data-user-toggle="${esc(u.id)}" data-active="${u.active}">${u.active?'Desativar':'Reativar'}</button><button class="button danger small" data-user-delete="${esc(u.id)}">Excluir</button></div>`}</td>${rowMenu()}</tr>`).join('')||rowEmpty(8,'Sem usuários.');content().innerHTML=`${heading('Usuários e acessos','Cadastre usuários, escolha o perfil e ajuste as permissões de cada um. A desativação revoga as sessões existentes; a exclusão tira o usuário da lista e preserva o histórico.','<button class="button primary" type="button" data-do="user-new">＋ Novo usuário</button>')}<section class="card table-card"><div class="table-toolbar"><div><h2>Usuários da unidade</h2><p class="cash-ledger-subtitle">Clique com o botão direito (ou em ⋮) para editar nome, e-mail, acesso e permissões.</p></div></div>${table(['Nome','E-mail','Perfil','Permissões','Status','Senha','Acesso',''],rows)}</section><p class="help-text">A unidade não permite desativar nem excluir seu último administrador ativo. Links de troca de senha expiram em 1 hora e podem ser usados uma única vez.</p>`;}
+  async function renderUsers(){const users=await api(`/api/admin/users?unit_id=${state.unit.id}`);state.cache.users=Object.fromEntries(users.map(u=>[u.id,u]));const rows=users.map(u=>`<tr${ctxAttrs('user',u.id,'Usuário '+u.name)}><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(roleNames[u.role]||u.role)}</td><td>${u.role==='admin'?badge('Acesso total','green'):u.permissions?badge('Personalizado · '+u.permissions.length+' permissões','amber'):badge('Padrão do perfil','gray')}</td><td>${badge(u.active?'Ativo':'Inativo',u.active?'green':'gray')}</td><td>${u.must_change_password?badge('Troca pendente','amber'):badge('Atualizada','green')}</td><td>${u.id===state.user.id?badge('Sessão atual'): `<div class="payment-method-actions user-row-actions"><button class="button secondary small" data-user-password-link="${esc(u.id)}">Emitir novo link de senha</button><button class="button secondary small" data-user-toggle="${esc(u.id)}" data-active="${u.active}">${u.active?'Desativar':'Reativar'}</button><button class="button danger small" data-user-delete="${esc(u.id)}">Excluir</button></div>`}</td>${rowMenu()}</tr>`).join('')||rowEmpty(8,'Sem usuários.');content().innerHTML=`${heading('Usuários e acessos','Cadastre usuários, escolha o perfil e ajuste as permissões de cada um. A desativação revoga as sessões existentes; a exclusão tira o usuário da lista e preserva o histórico.','<button class="button primary" type="button" data-do="user-new">＋ Novo usuário</button>')}<section class="card table-card"><div class="table-toolbar"><div><h2>Usuários da unidade</h2><p class="cash-ledger-subtitle">Clique com o botão direito (ou em ⋮) para editar nome, e-mail, acesso e permissões.</p></div></div>${table(['Nome','E-mail','Perfil','Permissões','Status','Senha','Acesso',''],rows)}</section><p class="help-text">A unidade não permite desativar nem excluir seu último administrador ativo. Cada link pode ser usado uma vez. Um novo link invalida o anterior.</p>`;}
   const supplierFormFieldGroups=[
     {title:'Dados da empresa',section:true,fields:[
       {key:'legal_name',label:'Razão social',max:180,full:true},{key:'trade_name',label:'Nome fantasia',max:180,full:true},{key:'business_status',label:'Situação cadastral',max:100,full:true},{key:'main_activity',label:'Atividade principal',max:240,full:true},{key:'activity_code',label:'Código CNAE',max:40},{key:'legal_nature',label:'Natureza jurídica',max:160},{key:'company_size',label:'Porte da empresa',max:80},{key:'share_capital',label:'Capital social (R$)',max:40},{key:'registered_on',label:'Início das atividades',max:20}
@@ -934,7 +1003,7 @@
   function bindExpenseSettlement(form,accounts,cash){
     if(!can('expenses.pay'))return;
     const block=document.createElement('div');block.className='form-span-2 expense-settlement';
-    block.innerHTML='<div class="form-grid"><label>Situação do pagamento<select name="settlement_source"><option value="pending">Em aberto — pagar depois</option><option value="cash">Pago em dinheiro</option><option value="bank">Pago pela conta bancária</option></select></label><label data-settlement-date hidden>Data do pagamento<input name="paid_on" type="date" value="'+today()+'" max="'+today()+'" disabled></label><label class="form-span-2" data-settlement-bank hidden>Conta bancária de origem<select name="bank_account_id" disabled><option value="">Selecione a conta</option>'+accounts.filter(a=>a.active).map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+' — '+brl(a.balance_cents)+'</option>').join('')+'</select></label><p class="help-text form-span-2" data-settlement-hint></p></div>';
+    block.innerHTML='<div class="form-grid"><label>Situação do pagamento<select name="settlement_source"><option value="pending">Em aberto</option><option value="cash">Pago em dinheiro</option><option value="bank">Pago pela conta bancária</option></select></label><label data-settlement-date hidden>Data do pagamento<input name="paid_on" type="date" value="'+today()+'" max="'+today()+'" disabled></label><label class="form-span-2" data-settlement-bank hidden>Conta bancária de origem<select name="bank_account_id" disabled><option value="">Selecione a conta</option>'+accounts.filter(a=>a.active).map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+' — '+brl(a.balance_cents)+'</option>').join('')+'</select></label><p class="help-text form-span-2" data-settlement-hint></p></div>';
     form.querySelector('.form-actions').before(block);
     const source=form.elements.settlement_source,date=form.elements.paid_on,bank=form.elements.bank_account_id,hint=block.querySelector('[data-settlement-hint]');
     const update=()=>{const paid=source.value!=='pending',isCash=source.value==='cash';date.disabled=!paid;date.required=paid;date.readOnly=isCash;if(isCash)date.value=today();bank.disabled=source.value!=='bank';bank.required=!bank.disabled;if(!bank.disabled&&!bank.value){const suggested=form.elements.payment_method?.selectedOptions[0]?.dataset.bank;if(suggested&&accounts.some(a=>a.id===suggested&&a.active))bank.value=suggested;}block.querySelector('[data-settlement-date]').hidden=!paid;block.querySelector('[data-settlement-bank]').hidden=bank.disabled;hint.textContent=!paid?'A nota será registrada sem alterar o caixa ou banco.':isCash?(cash.open_session?'O valor total será descontado do caixa aberto: '+cash.open_session.shift_name+'. A saída ficará vinculada à nota.':'Nenhum caixa aberto nesta unidade. Abra o caixa antes de registrar o pagamento em dinheiro.'):'Débito, PIX, boleto e cartão de crédito: o valor pago será descontado da conta selecionada, sem movimentar o caixa físico.';};
@@ -947,25 +1016,31 @@
     const manager=!buyer&&['cash-open-form','cash-movement-form'].includes(form.id);
     const label=buyer?'Comprador':manager?'Gerente responsável':'Responsável';
     const name=buyer?'buyer_id':'launch_responsible_id';
-    const mayRegister=buyer?(can('expenses.create')||can('expenses.edit')):can('cash.move');
+    const note=form.id==='expense-form'&&!buyer;
+    const mayRegister=note?(can('expenses.create')||can('expenses.edit')):buyer?(can('expenses.create')||can('expenses.edit')):can('cash.move');
     field.innerHTML='<label>'+label+'<select name="'+name+'"><option value="">Selecione</option></select></label>'+(mayRegister?'<button type="button" class="button secondary" data-do="launch-responsible-new">+ Cadastrar '+label.toLowerCase()+'</button>':'');
     const select=field.querySelector('select');
     select.required=required;
     const old=form.elements.responsible?.closest('label');
     if(old)old.replaceWith(field);
+    else if(note){field.classList.remove('form-span-2');form.querySelector('[data-invoice-lookup]').append(field);}
     else form.querySelector('.form-actions').before(field);
     rows??=await api(U('/api/launch-responsibles'));
     if(buyer)rows=rows.filter(row=>row.job_role.toLowerCase()==='comprador');
     if(manager)rows=rows.filter(row=>row.job_role.trim().toLowerCase()==='gerente');
     if(manager&&rows.length===1)selected=rows[0].id;
+    if(note&&!sale)selected=rows.find(row=>row.name.trim().toLowerCase()==='caio'&&row.job_role.trim().toLowerCase()==='gerente')?.id||'';
+    if(note&&sale&&!selected&&sale.responsible_name)select.options[0].textContent=sale.responsible_name+' - '+(sale.responsible_role||'');
     for(const row of rows)if(![...select.options].some(option=>option.value===row.id))select.add(new Option(row.name+' — '+row.job_role,row.id));
+    if(note&&selected)select.value=selected;
   }
   doHandlers['launch-responsible-new']=button=>{
     const select=button.closest('.launch-responsible-field').querySelector('select');
     const buyer=select.name==='buyer_id',label=buyer?'comprador':'responsável';
     const manager=select.closest('form')?.id.startsWith('cash-');
+    const phone=select.closest('form')?.id==='expense-form'&&!buyer?'<label>Telefone<input name="phone" type="tel" maxlength="40" autocomplete="tel"></label>':'';
     const role=manager?'<input name="job_role" type="hidden" value="Gerente">':buyer?'<input name="job_role" type="hidden" value="Comprador">':'<label>Cargo / função<input name="job_role" maxlength="120" required></label>';
-    openModal('Cadastrar '+label, '<form id="launch-responsible-form" class="form-grid"><label>Nome<input name="name" maxlength="160" required></label>'+role+'<div class="form-actions"><button class="button primary">Salvar '+label+'</button></div></form>',{className:'entry-modal'});
+    openModal('Cadastrar '+label, '<form id="launch-responsible-form" class="form-grid"><label>Nome<input name="name" maxlength="160" required></label>'+role+phone+'<div class="form-actions"><button class="button primary">Salvar '+label+'</button></div></form>',{className:'entry-modal'});
     responsibleTargets.set($('#launch-responsible-form'),select);
   };
   function bindInvoiceConsumption(form){
@@ -975,6 +1050,30 @@
     review.hidden=true;
     attachment.closest('label').after(review);
     const fields=form.elements;
+    const primary=fields.business_object_amount,secondary=fields.secondary_business_object_amount;
+    const status=form.querySelector('[data-expense-split-status]');
+    const syncAmounts=()=>{
+      const split=!!fields.secondary_business_object.value;
+      primary.disabled=secondary.disabled=!split;
+      primary.required=secondary.required=split;
+      if(!split){primary.value=fields.business_object.value?fields.total.value:'';secondary.value='';}
+      const duplicate=split&&fields.business_object.value===fields.secondary_business_object.value;
+      const [left,right,total]=[primary,secondary,fields.total].map(input=>cashInputCents(input.value));
+      const mismatch=split&&(!(left>0&&right>0)||left+right!==total);
+      fields.secondary_business_object.setCustomValidity(duplicate?'Selecione duas categorias diferentes.':'');
+      secondary.setCustomValidity(mismatch?'A soma das categorias deve ser igual ao valor final da NF.':'');
+      status.hidden=!split;
+      status.textContent=duplicate?'Selecione duas categorias diferentes.':mismatch?'A soma das categorias deve ser igual ao valor final da NF.':'Valores conferidos.';
+    };
+    const clearProductTotals=()=>form.querySelectorAll('[data-product-total]').forEach(hint=>hint.hidden=true);
+    for(const input of [fields.total,primary,secondary])input.addEventListener('input',syncAmounts);
+    fields.business_object.addEventListener('change',()=>{clearProductTotals();syncAmounts();});
+    fields.secondary_business_object.addEventListener('change',()=>{
+      clearProductTotals();
+      if(primary.disabled&&fields.secondary_business_object.value)primary.value='';
+      syncAmounts();
+    });
+    syncAmounts();
     const categories=[...fields.business_object.options].map(option=>option.value).filter(Boolean);
     const storageKey='villa-cruz-nfe-consumo:'+state.unit.id;
     const normalize=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -984,6 +1083,7 @@
       const file=attachment.files[0];
       review.hidden=true;
       review.replaceChildren();
+      clearProductTotals();
       if(!file||!/\.xml$/i.test(file.name))return;
       try{
         if(file.size>10*1024*1024)throw new Error('Use um XML de até 10 MB.');
@@ -1016,50 +1116,57 @@
           if(selected.some(category=>!categories.includes(category)))return toast('Confirme todas as categorias de consumo.',true);
           const grouped=new Map();
           lines.forEach((line,index)=>grouped.set(selected[index],(grouped.get(selected[index])||0n)+line.amount));
-          if(grouped.size>2)return toast('Este lançamento aceita até duas categorias.',true);
+          if(grouped.size>2)return toast('O lançamento aceita até duas categorias. Confira a classificação dos produtos no XML.',true);
           if(fields.total.readOnly&&money2(total)!==fields.total.value)return toast('O total do XML difere do total da nota já paga.',true);
-          const [[first,firstAmount],[second,secondAmount]=[]]=grouped;
+          const [[category,amount],[secondCategory,secondAmount]=['',0n]]=[...grouped];
           fields.total.value=money2(total);
-          fields.business_object.value=first;
-          fields.secondary_business_object.value=second||'';
-          fields.business_object_amount.value=second?money2(firstAmount):'';
-          fields.secondary_business_object_amount.value=second?money2(secondAmount):'';
-          fields.secondary_business_object.dispatchEvent(new Event('change',{bubbles:true}));
+          fields.business_object.value=category;
+          fields.secondary_business_object.value=secondCategory;
+          primary.value=money2(amount);
+          secondary.value=secondCategory?money2(secondAmount):'';
+          syncAmounts();
+          for(const [slot,value,visible] of [['primary',amount,true],['secondary',secondAmount,!!secondCategory]]){
+            const hint=form.querySelector('[data-product-total='+slot+']');
+            hint.textContent='Total dos produtos no XML: '+brl(value);
+            hint.hidden=!visible;
+          }
+          if(secondCategory&&amount+secondAmount!==total)toast('O total dos produtos difere do total da NF. Ajuste o rateio antes de salvar.',true);
+          const key=invoice.getAttribute('Id')?.replace(/^NFe/,'');
+          if(/^\d{44}$/.test(key||''))fields.invoice_access_key.value=key;
           lines.forEach((line,index)=>{memory[line.key]=selected[index];});
           try{localStorage.setItem(storageKey,JSON.stringify(memory));}catch{}
           review.open=false;
-          if(second&&firstAmount+secondAmount!==total)toast('Distribua a diferença entre os produtos e o total da NF antes de salvar.',true);
         };
       }catch(error){if(attachment.files[0]===file)toast(error.message,true);}
     });
   }
-  function bindExpenseCategorySplit(form,e){
-    bindInvoiceConsumption(form);
-    const {total,business_object:primary,secondary_business_object:secondary,business_object_amount:first,secondary_business_object_amount:second}=form.elements;
-    const status=$('[data-expense-split-status]',form);
-    if(e?.secondary_business_object){
-      secondary.value=e.secondary_business_object;
-      first.value=money2(BigInt(e.total_cents)-BigInt(e.secondary_business_object_cents));
-      second.value=money2(e.secondary_business_object_cents);
+  async function openExpenseForm(e,mode){
+    const editing=mode==='edit',copy=mode==='copy';
+    const [methods,suppliers,accounts,cash,people,editCategories]=await Promise.all([api(U('/api/payment-methods')),api(U('/api/suppliers')),can('expenses.pay')?api(U('/api/bank/accounts')):[],can('expenses.pay')?api(U('/api/cash')):{},api(U('/api/launch-responsibles')),editing?categories():null]);
+    openModal(editing?'Editar nota':copy?'Duplicar nota':'Registrar nota',expenseFormMarkup(methods,suppliers,editCategories),{className:'entry-modal'});
+    const form=$('#expense-form');
+    if(e){
+      const select=form.elements.payment_method;
+      const method=methods.find(m=>m.active&&m.name===e.payment_method);
+      const value=method?.id||e.payment_method||'';
+      if(![...select.options].some(option=>option.value===value))select.add(new Option(value,value));
+      prefillForm(form,{supplier_id:e.supplier_id,document_number:copy?'':e.document_number,invoice_access_key:copy?'':e.invoice_access_key,issue_date:copy?today():d10(e.issue_date),due_date:copy?'':d10(e.due_date),due_status_override:copy?'':e.due_status_override||'',total:money2(e.total_cents),installment_count:e.installment_count,category_id:e.category_id,payment_method:value,business_object:String(e.business_object||'').toLocaleUpperCase('pt-BR'),secondary_business_object:e.secondary_business_object,secondary_business_object_amount:e.secondary_business_object_cents==null?'':money2(e.secondary_business_object_cents),business_object_amount:e.secondary_business_object?money2(BigInt(e.total_cents)-BigInt(e.secondary_business_object_cents||0)):'',notes:copy?'':e.notes});
+      if(editing){
+        setEditMode(form,e.id,'Salvar alterações');
+        for(const name of ['description','purchase_order_id','accrual_date','nature'])if(e[name]!=null){
+          const input=document.createElement('input');input.type='hidden';input.name=name;input.value=name==='accrual_date'?d10(e[name]):e[name];form.append(input);
+        }
+        if(Number(e.paid_cents)>0)for(const name of ['total','due_date'])form.elements[name].readOnly=true;
+      }
     }
-    const update=()=>{
-      const enabled=Boolean(secondary.value);
-      $$('[data-expense-split]',form).forEach(el=>{el.hidden=!enabled;});
-      first.disabled=second.disabled=!enabled;
-      first.required=second.required=enabled;
-      const a=cashInputCents(first.value),b=cashInputCents(second.value),target=cashInputCents(total.value);
-      const difference=target-a-b;
-      const duplicate=enabled&&primary.value===secondary.value;
-      const mismatch=enabled&&(!(a>0&&b>0)||difference!==0);
-      secondary.setCustomValidity(duplicate?'Selecione duas categorias diferentes.':'');
-      second.setCustomValidity(mismatch?'A soma das categorias deve ser igual ao valor final da NF.':'');
-      status.textContent=!enabled?'':duplicate?'Selecione duas categorias diferentes.':!(a>0&&b>0&&target>0)?'Informe o total da NF e os dois valores.':difference>0?'Falta distribuir '+brl(difference):difference<0?'O rateio excede o total em '+brl(-difference):'Rateio conferido · '+brl(target);
-    };
-    form.addEventListener('input',update);
-    form.addEventListener('change',update);
-    update();
+    if(!editing)bindExpenseSettlement(form,accounts,cash);
+    const person=editing&&people.find(row=>row.name===e.responsible_name&&row.job_role===e.responsible_role);
+    await bindLaunchResponsible(form,editing?e:null,!editing,people,false,person?.id||'');
+    await bindLaunchResponsible(form,null,false,people,true,e?.buyer_id||'');
+    bindInvoiceConsumption(form);
+    bindExpenseDueStatus(form);
+    bindExpensePaymentOptions(form,methods,editing?e:null);
   }
-  async function openExpenseForm(e,mode){const [methods,suppliers,accounts,cash,people,editCategories]=await Promise.all([api(U('/api/payment-methods')),api(U('/api/suppliers')),can('expenses.pay')?api(U('/api/bank/accounts')):[],can('expenses.pay')?api(U('/api/cash')):{},api(U('/api/launch-responsibles')),mode==='edit'?categories():null]);openModal(mode==='edit'?'Editar nota':mode==='copy'?'Duplicar nota':'Registrar nota',expenseFormMarkup(methods,suppliers,editCategories),{className:'entry-modal'});const f=$('#expense-form');if(mode!=='edit'){bindExpenseSettlement(f,accounts,cash);await bindLaunchResponsible(f,null,true,people);}await bindLaunchResponsible(f,null,false,people,true,e?.buyer_id||"");if(!e){bindExpenseCategorySplit(f);bindExpenseDueStatus(f);bindExpensePaymentOptions(f,methods);return;}const copy=mode==='copy',method=methods.find(m=>m.name===e.payment_method);prefillForm(f,{supplier_id:e.supplier_id,purchase_order_id:copy?'':e.purchase_order_id,document_number:copy?'':e.document_number,issue_date:copy?today():d10(e.issue_date),due_date:copy?'':d10(e.due_date),due_status_override:copy?'':e.due_status_override||'',total:money2(e.total_cents),installment_count:e.installment_count,category_id:e.category_id,payment_method:method?.id||(e.payment_method?.toLowerCase()==="boleto"?f.elements.payment_method.querySelector('option[value="Boleto"]')?.value||"":"") ,business_object:String(e.business_object||'').toLocaleUpperCase('pt-BR'),notes:copy?'':e.notes});bindExpenseCategorySplit(f,e);bindExpenseDueStatus(f);bindExpensePaymentOptions(f,methods);if(mode==='edit'){setEditMode(f,e.id,'Salvar alterações');if(Number(e.paid_cents)>0)['total','installment_count','due_date'].forEach(name=>{f.elements[name].readOnly=true;f.elements[name].title='Esta despesa já tem pagamentos; exclua os pagamentos para mudar valor, parcelas ou vencimento.';});}}
   function showPayments(e){const rows=(e.payments||[]).map(p=>`<tr><td>${dateBR(p.paid_on)}</td><td>${esc(p.installment_number)}ª parcela</td><td class="money">${brl(p.amount_cents)}</td><td>${esc(p.payment_method||'—')}</td><td>${esc(p.responsible||'—')}</td><td>${p.bank?'Banco: '+esc(p.bank):p.payment_source==='third_party'?'Terceiro / sócio':p.paid_from_store?'Caixa da loja':'Origem histórica não informada'}</td><td>${can('expenses.pay')?`<button class="button secondary small" type="button" data-do="payment-edit" data-expense="${esc(e.id)}" data-id="${esc(p.id)}">Editar</button> <button class="button danger small" type="button" data-do="payment-delete" data-expense="${esc(e.id)}" data-id="${esc(p.id)}">Excluir</button>`:''}</td></tr>`).join('')||rowEmpty(7,'Nenhum pagamento registrado.');openModal(`Pagamentos · ${esc(e.supplier)}`,table(['Data','Parcela','Valor','Forma','Responsável','Origem',''],rows),{className:'entry-modal'});}
   doHandlers['payment-edit']=async el=>{const e=state.cache.expense?.[el.dataset.expense],p=e?.payments?.find(x=>x.id===el.dataset.id);if(!p)return;const methods=await api(U('/api/payment-methods'));closeModal(el);openModal('Editar pagamento',`<form id="payment-edit-form" data-submit="payment-edit" data-expense-id="${esc(e.id)}" data-payment-id="${esc(p.id)}" class="form-grid payment-form"><label>Valor pago (R$)<input name="amount" inputmode="decimal" required></label><label>Data do pagamento<input name="paid_on" type="date" max="${today()}" required></label><label>Forma de pagamento<select name="payment_method"><option value="">A definir</option>${paymentMethodOptions(methods)}</select></label><label>Responsável<input name="responsible" required></label><label class="form-span-2">Motivo (opcional)<input name="reason" maxlength="300"></label><p class="help-text form-span-2">Se o pagamento saiu do caixa ou de uma conta bancária, o lançamento de lá é ajustado junto.</p><div class="form-actions"><button class="button primary">Salvar alterações</button></div></form>`,{className:'entry-modal'});prefillForm($('#payment-edit-form'),{amount:money2(p.amount_cents),paid_on:d10(p.paid_on),payment_method:methods.find(m=>m.name===p.payment_method)?.id,responsible:p.responsible});};
   submitHandlers['payment-edit']=async(form,data)=>{await patchJson(`/api/expenses/${form.dataset.expenseId}/payments/${form.dataset.paymentId}`,data);closeModal(form);toast('Pagamento atualizado.');await render(true);};
@@ -1302,7 +1409,17 @@
     const breakageDelete=e.target.closest('[data-breakage-delete]');if(breakageDelete){const row=state.cache.breakages?.[breakageDelete.dataset.breakageDelete];try{const answer=await confirmAction({title:'Excluir quebra?',message:`Excluir o registro do dia ${dateBR(row?.breakage_date)}?`,confirmLabel:'Excluir quebra',danger:true});if(!answer)return;await api(`/api/breakages/${encodeURIComponent(breakageDelete.dataset.breakageDelete)}?unit_id=${state.unit.id}`,{method:'DELETE'});toast('Quebra excluída.');await renderBreakages();}catch(err){toast(err.message,true);}return;}
     const generateRecurring=e.target.closest('[data-generate-recurring]');if(generateRecurring){try{await post(`/api/expenses/recurrences/${encodeURIComponent(generateRecurring.dataset.generateRecurring)}/draft?unit_id=${state.unit.id}`,{});toast('Rascunho criado para revisão.');await renderExpenses();}catch(err){toast(err.message,true);}return;}
     const reviewExpense=e.target.closest('[data-review-expense]');if(reviewExpense){try{await post(`/api/expenses/${encodeURIComponent(reviewExpense.dataset.reviewExpense)}/review?unit_id=${state.unit.id}`,{reason:'Conferido pela gestão'});toast('Rascunho confirmado e disponibilizado para pagamento.');await renderExpenses();}catch(err){toast(err.message,true);}return;}
-    const passwordLink=e.target.closest('[data-user-password-link]');if(passwordLink){try{passwordLink.disabled=true;const result=await post(`/api/admin/users/${encodeURIComponent(passwordLink.dataset.userPasswordLink)}/password-link?unit_id=${encodeURIComponent(state.unit.id)}`,{}),link=new URL(result.link,location.origin).href;openModal('Link de troca de senha',`<div class="form-stack"><p class="help-text">Link para ${esc(result.user.name)} (${esc(result.user.email)}). Expira em 1 hora e só pode ser usado uma vez. Envie por um canal privado.</p><label>Link de troca<input id="generated-password-link" type="url" readonly value="${esc(link)}"></label><div class="form-actions"><button type="button" class="button primary" data-copy-password-link>Copiar link</button></div></div>`,{className:'entry-modal'});}catch(err){toast(err.message,true);}finally{passwordLink.disabled=false;}return;}    const userDelete=e.target.closest('[data-user-delete]');if(userDelete){const target=state.cache.users?.[userDelete.dataset.userDelete];try{const r=await confirmAction({title:'Excluir usuário?',message:`<strong>${esc(target?.name||'Este usuário')}</strong> perde o acesso na hora e sai da lista de usuários. Os lançamentos e a auditoria feitos por ele continuam preservados. Esta ação não pode ser desfeita.`,confirmLabel:'Excluir usuário',danger:true,reason:true});if(!r)return;await api(`/api/admin/users/${encodeURIComponent(userDelete.dataset.userDelete)}?unit_id=${state.unit.id}`,{method:'DELETE',body:JSON.stringify({reason:r.reason})});toast('Usuário excluído.');await renderUsers();}catch(err){toast(err.message,true);}return;}
+    const passwordLink=e.target.closest('[data-user-password-link]');
+    if(passwordLink){
+      passwordLink.disabled=true;
+      const endpoint=`/api/admin/users/${encodeURIComponent(passwordLink.dataset.userPasswordLink)}/password-link?unit_id=${encodeURIComponent(state.unit.id)}`;
+      try{
+        const result=await post(endpoint,{}),link=new URL(result.link,location.origin).href;
+        openModal('Link de troca de senha',`<div class="form-stack"><p class="help-text">Link para ${esc(result.user.name)} (${esc(result.user.email)}). Envie por um canal privado. Ao copiar depois de 30 minutos, o sistema emite um novo link e invalida o anterior.</p><label>Link de troca<input id="generated-password-link" type="url" readonly value="${esc(link)}"></label><div class="form-actions"><button type="button" class="button primary" data-copy-password-link data-link-endpoint="${esc(endpoint)}" data-renew-after="${esc(Date.parse(result.renew_after))}">Copiar link</button></div></div>`,{className:'entry-modal'});
+      }catch(err){toast(err.message,true);}finally{passwordLink.disabled=false;}
+      return;
+    }
+    const userDelete=e.target.closest('[data-user-delete]');if(userDelete){const target=state.cache.users?.[userDelete.dataset.userDelete];try{const r=await confirmAction({title:'Excluir usuário?',message:`<strong>${esc(target?.name||'Este usuário')}</strong> perde o acesso na hora e sai da lista de usuários. Os lançamentos e a auditoria feitos por ele continuam preservados. Esta ação não pode ser desfeita.`,confirmLabel:'Excluir usuário',danger:true,reason:true});if(!r)return;await api(`/api/admin/users/${encodeURIComponent(userDelete.dataset.userDelete)}?unit_id=${state.unit.id}`,{method:'DELETE',body:JSON.stringify({reason:r.reason})});toast('Usuário excluído.');await renderUsers();}catch(err){toast(err.message,true);}return;}
     const userToggle=e.target.closest('[data-user-toggle]');if(userToggle){try{const active=userToggle.dataset.active!=='true';await api(`/api/admin/users/${encodeURIComponent(userToggle.dataset.userToggle)}/active?unit_id=${state.unit.id}`,{method:'PATCH',body:JSON.stringify({active,reason:active?'Reativação autorizada':'Desativação de acesso'})});toast(active?'Acesso reativado.':'Acesso desativado e sessões revogadas.');await renderUsers();}catch(err){toast(err.message,true);}return;}
     const receiveOrder=e.target.closest('[data-receive-order]');if(receiveOrder){try{const orders=await api(`/api/purchase-orders?unit_id=${state.unit.id}`),order=orders.find(x=>x.id===receiveOrder.dataset.receiveOrder);if(!order)throw new Error('Pedido não encontrado.');const lines=order.items.filter(i=>Number(i.quantity)>Number(i.received_quantity)).map(i=>`<label>${esc(i.product_name)} · pendente ${esc((Number(i.quantity)-Number(i.received_quantity)).toLocaleString('pt-BR'))} ${esc(i.unit)}<input data-receive-item="${esc(i.id)}" data-unit="${esc(i.unit)}" data-conversion="${esc(i.conversion)}" data-max="${Number(i.quantity)-Number(i.received_quantity)}" name="quantity" inputmode="decimal" placeholder="Quantidade recebida (vazio = não recebido)"><input data-receive-cost="${esc(i.id)}" inputmode="decimal" placeholder="Custo real da embalagem (R$)" value="${i.expected_cost_cents?amountInput(i.expected_cost_cents):''}"></label>`).join('');openModal(`Receber pedido · ${esc(order.supplier_name)}`,`<form id="purchase-receive-form" data-order-id="${esc(order.id)}" class="form-grid"><p class="help-text form-span-2">Informe somente as quantidades recebidas nesta conferência. A tela criará um lote por item e manterá o saldo pendente no pedido.</p>${lines}<label class="form-span-2">Data do recebimento<input name="received_on" type="date" value="${today()}" required></label><div class="form-actions"><button class="button primary">Registrar recebimento</button></div></form>`,{className:'entry-modal'});}catch(err){toast(err.message,true);}return;}
     const importReport=e.target.closest('[data-import-report]');if(importReport){try{const batches=await api(`/api/import/batches?unit_id=${state.unit.id}`),batch=batches.find(x=>x.id===importReport.dataset.importReport);if(!batch?.report)throw new Error('Resultado não disponível.');const rejected=batch.report.rejected||[],html=rejected.map(x=>`<tr><td>${x.line}</td><td>${esc(x.message)}</td></tr>`).join('')||rowEmpty(2,'Nenhuma linha rejeitada.');openModal(`Resultado · ${esc(batch.source_name)}`,`<div class="mini-kpis"><div class="mini-kpi">Total<strong>${batch.report.total}</strong></div><div class="mini-kpi">Importadas<strong>${batch.report.imported}</strong></div><div class="mini-kpi">Rejeitadas<strong>${rejected.length}</strong></div></div>${table(['Linha','Motivo'],html)}`);}catch(err){toast(err.message,true);}return;}
@@ -1328,7 +1445,7 @@
       if(action.dataset.action==='start-stock-count'){await showStockCount();return;}
        if(action.dataset.action==='new-sale'){const methods=await api(`/api/payment-methods?unit_id=${state.unit.id}`);openModal('Lançar faturamento',saleFormMarkup(methods),{className:'entry-modal'});await bindLaunchResponsible($('#sale-form'));return;}
        if(action.dataset.action==='settle-sale-receipt'){openModal('Confirmar recebimento',`<form id="sale-receipt-settle-form" data-receipt-id="${esc(action.dataset.receiptId)}" class="form-grid"><label>Data do crédito ou recebimento<input name="received_on" type="date" max="${today()}" value="${today()}" required></label><p class="help-text form-span-2">O sistema criará a entrada no banco ou no caixa conforme a forma vinculada à venda.</p><div class="form-actions"><button class="button primary">Confirmar recebimento</button></div></form>`,{className:'entry-modal'});return;}
-       if(action.dataset.action==='lookup-invoice'){lookupInvoice(action.closest('details').querySelector('[data-invoice-access-key]'));return;}
+       if(action.dataset.action==='lookup-invoice'){lookupInvoice(action.closest('[data-invoice-lookup]').querySelector('[data-invoice-access-key]'));return;}
        if(action.dataset.action==='new-expense'){await openExpenseForm(null,'new');return;}
       if(action.dataset.action==='new-product'){await showProductForm();return;}
       if(action.dataset.action==='edit-product'){await showProductForm(action.dataset.id);return;}
@@ -1350,7 +1467,11 @@
       if(action.dataset.action==='cash-receipt'){await showCashReceipt(action.dataset.id);return;}
        if(action.dataset.action==='cash-history'){await showCashHistory(action.dataset.id);return;}
       if(action.dataset.action==='move-product'){const lots=await api(`/api/products/${action.dataset.id}/lots?unit_id=${state.unit.id}`);openModal(`Registrar saída · ${esc(action.dataset.name)}`,`<form id="stock-move-form" data-product-id="${esc(action.dataset.id)}" class="form-grid"><label class="form-span-2">Lote de origem<select name="lot_id"><option value="">Automático: primeiro a vencer (FEFO)</option>${lots.filter(l=>Number(l.quantity_remaining)>0).map(l=>`<option value="${esc(l.id)}">${esc(l.lot_code||l.id)} · saldo ${esc(l.quantity_remaining)} · validade ${dateBR(l.expires_on)}</option>`).join('')}</select><span class="hint">O lote usado ficará no histórico. Para aumentar saldo, será criado um lote de ajuste.</span></label><label>Tipo<select name="movement_type"><option value="consumption">Consumo</option><option value="waste">Perda</option><option value="courtesy">Cortesia</option><option value="outbound">Outra saída</option><option value="adjustment">Ajuste de inventário</option></select></label><label>Quantidade<input name="quantity" inputmode="decimal" required></label><label>Direção do ajuste<select name="adjustment_direction"><option value="decrease">Reduzir saldo</option><option value="increase">Aumentar saldo</option></select><span class="hint">Usada somente em ajuste de inventário.</span></label><label>Motivo<input name="reason" required maxlength="300"></label><label class="form-span-2">Referência opcional<input name="reference"></label><div class="form-actions"><button class="button primary">Registrar movimentação</button></div></form>`);return;}
-       if(action.dataset.action==='pay-expense'){const [methods,bankAccounts]=await Promise.all([api(`/api/payment-methods?unit_id=${state.unit.id}`),api(`/api/bank/accounts?unit_id=${state.unit.id}`).catch(()=>[])]),installments=Number(action.dataset.count||1),selected=Number(action.dataset.installment||1);openModal(`Registrar pagamento · ${esc(action.dataset.supplier)}`,`<form id="payment-form" data-expense-id="${esc(action.dataset.id)}" class="form-grid payment-form"><label>Valor pago (R$)<input name="amount" inputmode="decimal" required></label><label>Parcela<select name="installment_number">${Array.from({length:installments},(_,i)=>`<option value="${i+1}" ${i+1===selected?'selected':''}>${i+1}ª parcela</option>`).join('')}</select></label><label>Data do pagamento<input name="paid_on" type="date" value="${today()}" required></label><label>Forma de pagamento<select name="payment_method"><option value="">A definir</option>${paymentMethodOptions(methods)}</select></label><label>Responsável<input name="responsible" value="${esc(state.user.name)}" required></label><label>Origem do pagamento<select name="payment_source" required><option value="">Selecione</option><option value="bank">Conta bancária</option><option value="cash">Caixa da loja</option><option value="third_party">Terceiro / sócio</option></select></label>${bankAccounts.some(a=>a.active)?`<label class="form-span-2" data-bank-payment-source>Conta bancária<select name="bank_account_id"><option value="">Selecione</option>${bankAccounts.filter(a=>a.active).map(a=>`<option value="${esc(a.id)}">${esc(a.name)} · ${brl(a.balance_cents)}</option>`).join('')}</select></label>`:''}<label class="form-span-2 payment-reason">Justificativa (opcional)<input name="reason"></label><p class="help-text form-span-2 payment-help">A origem é obrigatória: banco e caixa geram sua movimentação; terceiro ou sócio mantém uma referência para compensação.</p><div class="form-actions payment-actions"><button class="button primary">Confirmar pagamento</button></div></form>`);bindPaymentSource($('#payment-form'));return;}
+       if(action.dataset.action==='pay-expense'){const expense=state.cache.expense?.[action.dataset.id];const [methods,bankAccounts]=await Promise.all([api(`/api/payment-methods?unit_id=${state.unit.id}`),api(`/api/bank/accounts?unit_id=${state.unit.id}`).catch(()=>[])]),installments=Number(action.dataset.count||1),selected=Number(action.dataset.installment||1);openModal(`Registrar pagamento · ${esc(action.dataset.supplier)}`,`<form id="payment-form" data-expense-id="${esc(action.dataset.id)}" class="form-grid payment-form"><label>Valor pago (R$)<input name="amount" inputmode="decimal" required></label><label>Parcela<select name="installment_number">${Array.from({length:installments},(_,i)=>`<option value="${i+1}" ${i+1===selected?'selected':''}>${i+1}ª parcela</option>`).join('')}</select></label><label>Data do pagamento<input name="paid_on" type="date" value="${today()}" required></label><label>Forma de pagamento<select name="payment_method"><option value="">A definir</option>${expensePaymentMethodOptions(methods)}</select></label><label>Responsável<input name="responsible" value="${esc(expense?.responsible_name||state.user.name)}" required></label><label>Origem do pagamento<select name="payment_source" required><option value="">Selecione</option><option value="bank">Conta bancária</option><option value="cash">Caixa da loja</option><option value="third_party">Terceiro / sócio</option></select></label>${bankAccounts.some(a=>a.active)?`<label class="form-span-2" data-bank-payment-source>Conta bancária<select name="bank_account_id"><option value="">Selecione</option>${bankAccounts.filter(a=>a.active).map(a=>`<option value="${esc(a.id)}">${esc(a.name)} · ${brl(a.balance_cents)}</option>`).join('')}</select></label>`:''}<label class="form-span-2 payment-reason">Justificativa (opcional)<input name="reason"></label><p class="help-text form-span-2 payment-help">A origem é obrigatória: banco e caixa geram sua movimentação; terceiro ou sócio mantém uma referência para compensação.</p><div class="form-actions payment-actions"><button class="button primary">Confirmar pagamento</button></div></form>`);const form=$('#payment-form'),method=methods.find(item=>item.active&&item.name===expense?.payment_method),choice=method?.id||expense?.payment_method||'';
+       const applyMethod=()=>{const selectedMethod=methods.find(item=>item.id===form.elements.payment_method.value),kind=expenseMethodKind(selectedMethod?.name||form.elements.payment_method.value);if(kind){form.elements.payment_source.value=kind==='dinheiro'?'cash':'bank';form.elements.payment_source.dispatchEvent(new Event('change'));}if(selectedMethod?.bank_account_id&&form.elements.bank_account_id)form.elements.bank_account_id.value=selectedMethod.bank_account_id;};
+       prefillForm(form,{payment_method:choice});bindPaymentSource(form);applyMethod();form.elements.payment_method.addEventListener('change',applyMethod);
+       const fillBalance=()=>{const parcel=expense?.installments?.find(item=>item.installment_number===Number(form.elements.installment_number.value));if(parcel){const balance=BigInt(parcel.amount_cents)-BigInt(parcel.paid_cents);form.elements.amount.value=balance>0n?money2(balance):'';}};
+       form.elements.installment_number.addEventListener('change',fillBalance);fillBalance();return;}
     }catch(err){toast(err.message,true);}
   });
 
@@ -1396,7 +1517,7 @@
       if(form.id==='payment-method-edit-form'){await api(`/api/payment-methods/${encodeURIComponent(form.dataset.methodId)}?unit_id=${state.unit.id}`,{method:'PATCH',body:JSON.stringify({name:data.name,card_brand:data.card_brand,bank_account_id:data.bank_account_id,fee_applicable:form.elements.fee_applicable.checked})});closeModal(form);toast('Forma de pagamento atualizada.');await renderSettings();return;}
       if(form.id==='brand-logo-form'){const selected=form.elements.file.files[0];if(!selected)throw new Error('Escolha uma imagem para a logo.');const image=new FormData();image.append('file',selected);await api(`/api/settings/login-logo?unit_id=${encodeURIComponent(state.unit.id)}`,{method:'POST',body:image});refreshBrandLogo();toast('Logo do sistema atualizada.');await renderSettings();return;}
       if(form.id==='login-form'){state.csrf='';await getCsrf();const out=await post('/api/auth/login',data);state.user=out.user;state.csrf=out.csrf;if(out.user.mustChangePassword){showPasswordChange();return;}await initializeSession();toast('Acesso realizado.');return;}
-      if(form.id==='password-reset-form'){if(data.new_password!==data.confirm_password)throw new Error('A confirmação da senha não confere.');await post('/api/auth/password-link/reset',{token:state.passwordResetToken,new_password:data.new_password,confirm_password:data.confirm_password});state.passwordResetToken='';history.replaceState({},'',location.pathname);$('#password-reset-screen').hidden=true;showLogin();$('#login-status').textContent='Senha atualizada. Entre com sua nova senha.';return;}
+      if(form.id==='password-reset-form'){if(data.new_password!==data.confirm_password)throw new Error('A confirmação da senha não confere.');try{await post('/api/auth/password-link/reset',{token:state.passwordResetToken,new_password:data.new_password,confirm_password:data.confirm_password});}catch(err){if(err.status!==410)throw err;state.passwordResetToken='';form.reset();form.hidden=true;$('#password-reset-instructions').hidden=true;$('#password-reset-expired').hidden=false;return;}state.passwordResetToken='';history.replaceState({},'',location.pathname);$('#password-reset-screen').hidden=true;showLogin();$('#login-status').textContent='Senha atualizada. Entre com sua nova senha.';return;}
       else if(form.id==='password-change-form'){if(data.new_password!==data.confirm_password)throw new Error('A confirmação da nova senha não confere.');const out=await post('/api/auth/change-password',data);state.user=out.user;state.csrf=out.csrf;document.getElementById('password-change-screen').hidden=true;await initializeSession();toast('Senha atualizada. Bem-vindo ao sistema.');return;}
       if(form.id==='catalog-option-form'){const option=await post(`/api/catalog/options?unit_id=${state.unit.id}`,{...data,kind:form.dataset.kind});closeModal(form);const productForm=$$('#product-form').at(-1);if(productForm){const select=form.dataset.kind==='item_type'?productForm.elements.item_type:productForm.elements.expiry_alert_days;const opt=document.createElement('option');opt.value=form.dataset.kind==='expiry_alert'?option.value:option.label;opt.textContent=form.dataset.kind==='expiry_alert'?`${option.label} antes`:option.label;if(![...select.options].some(existing=>existing.value===opt.value))select.append(opt);select.value=opt.value;select.dispatchEvent(new Event('change',{bubbles:true}));}toast('Opção adicionada.');}
       else if(form.id==='product-category-form'){const category=await post(`/api/categories?unit_id=${state.unit.id}`,data);closeModal(form);const productForm=$$('#product-form').at(-1);if(productForm){const select=productForm.elements.category_id;const opt=document.createElement('option');opt.value=category.id;opt.textContent=category.name;select.append(opt);select.value=category.id;select.dispatchEvent(new Event('change',{bubbles:true}));}toast('Categoria de estoque adicionada.');}
@@ -1411,7 +1532,7 @@
       else if(form.id==='period-reopen-form'){await post(`/api/period-closures/${encodeURIComponent(form.dataset.month)}/reopen?unit_id=${state.unit.id}`,data);closeModal(form);toast('Período reaberto com justificativa registrada.');await renderReports();}
       else if(form.id==='stock-count-form'){if(form.dataset.reviewed!=='true'){const lines=$$('[data-count-product]',form).map(input=>({product_id:input.dataset.countProduct,expected_system_quantity:Number(input.dataset.expectedQuantity),counted_quantity:Number(input.value)})),rows=lines.map(line=>{const input=$(`[data-count-product="${CSS.escape(line.product_id)}"]`,form),diff=Number((line.counted_quantity-line.expected_system_quantity).toFixed(3)),tone=diff>0?'green':diff<0?'red':'gray';return `<tr><td>${esc(input.closest('tr').cells[0].innerText)}</td><td>${line.expected_system_quantity.toLocaleString('pt-BR',{maximumFractionDigits:3})}</td><td>${line.counted_quantity.toLocaleString('pt-BR',{maximumFractionDigits:3})}</td><td>${badge((diff>0?'+':'')+diff.toLocaleString('pt-BR',{maximumFractionDigits:3}),tone)}</td></tr>`;}).join('');form.dataset.reviewLines=JSON.stringify(lines);form.dataset.reviewed='true';$('#stock-count-review',form).innerHTML=`<section class="stock-count-review"><h3>Diferenças antes do ajuste</h3>${table(['Produto','Saldo do sistema','Contado','Diferença'],rows)}<p>Confirme somente depois de revisar as quantidades. Os ajustes ficarão na trilha de estoque.</p></section>`;buttonText='Confirmar ajustes';return;}const result=await post(`/api/stock/counts?unit_id=${state.unit.id}`,{count_date:form.dataset.countDate,notes:data.notes||'',lines:JSON.parse(form.dataset.reviewLines||'[]')});closeModal(form);toast('Contagem salva; '+result.adjusted+' produto(s) tiveram o saldo ajustado.');await renderInventory();}
       else if(form.id==='breakage-form'){await post(`/api/breakages?unit_id=${state.unit.id}`,data);toast('Quebra salva e vinculada ao faturamento do dia.');await renderBreakages();}
-      else if(form.id==='expense-form'){if(!form.dataset.editId)data.request_key=form.dataset.requestKey||(form.dataset.requestKey=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'_'+Math.random().toString(36).slice(2));const row=form.dataset.editId?await patchJson(`/api/expenses/${form.dataset.editId}`,data):await post(`/api/expenses?unit_id=${state.unit.id}`,data);closeModal(form);let attachmentError='';if(file?.size){try{await uploadFile(file,'expense',row.id);}catch(err){attachmentError=err.message;}}await render(true);toast(attachmentError?'Despesa salva, mas o comprovante não foi enviado: '+attachmentError:form.dataset.editId?'Despesa atualizada.':row.payment?(row.payment.payment_source==='cash'?'Nota paga e descontada do caixa aberto.':'Nota paga e descontada da conta bancária.'):'Nota registrada em aberto.',Boolean(attachmentError));}
+      else if(form.id==='expense-form'){data.installment_count=Number(form.elements.installment_count.value);const schedule=form.querySelector('[data-boleto-schedule]');if(!schedule.hidden){const dates=[...schedule.querySelectorAll('[data-boleto-date]')];if(dates.length&&dates.every(input=>input.value))data.installment_dates=dates.map(input=>input.value);}if(!form.dataset.editId)data.request_key=form.dataset.requestKey||(form.dataset.requestKey=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'_'+Math.random().toString(36).slice(2));const row=form.dataset.editId?await patchJson(`/api/expenses/${form.dataset.editId}`,data):await post(`/api/expenses?unit_id=${state.unit.id}`,data);closeModal(form);let attachmentError='';if(file?.size){try{await uploadFile(file,'expense',row.id);}catch(err){attachmentError=err.message;}}await render(true);toast(attachmentError?'Despesa salva, mas o comprovante não foi enviado: '+attachmentError:form.dataset.editId?'Despesa atualizada.':row.payment?(row.payment.payment_source==='cash'?'Nota paga e descontada do caixa aberto.':'Nota paga e descontada da conta bancária.'):'Nota registrada em aberto.',Boolean(attachmentError));}
       else if(form.id==='reconciliation-form'){await post('/api/reconciliation?unit_id='+state.unit.id,data);closeModal(form);toast('Conferência registrada sem alterar o saldo.');await renderReconciliation();}
       else if(form.id==='product-form'){const productId=form.dataset.productId,method=productId?'PUT':'POST',url=productId?`/api/products/${encodeURIComponent(productId)}?unit_id=${state.unit.id}`:`/api/products?unit_id=${state.unit.id}`;await api(url,{method,body:JSON.stringify(data)});closeModal(form);toast(productId?'Produto atualizado.':'Produto cadastrado.');await renderInventory();}
       else if(form.id==='lot-form'){await post(`/api/products/${form.dataset.productId}/lots?unit_id=${state.unit.id}`,data);closeModal(form);toast('Lote recebido.');await render(true);}
@@ -1445,7 +1566,26 @@
   });
   document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;const opener=t.closest('[data-ctx-open]');if(opener){const row=opener.closest('[data-ctx]');const items=ctxItemsFor(row);const r=opener.getBoundingClientRect();e.stopPropagation();showContextMenu(r.left,r.bottom+4,items,row.dataset.ctxLabel);return;}if(ctxMenuEl&&!t.closest('.ctx-menu'))closeContextMenu();const el=t.closest('button,a');if(!el||el.hasAttribute('data-ctx-open'))return;if(el.closest('.modal')){if(el.dataset.do){const step=cleanLabel(el.textContent);state.path.open=[state.path.open,step].filter(Boolean).join(' › ');}return;}if(el.closest('.ctx-menu'))return;state.path.submit='';if(el.dataset.page||el.dataset.pageLink){state.path.open='';return;}const label=cleanLabel(el.dataset.path||el.getAttribute('aria-label')||el.textContent);if(label&&!el.hasAttribute('data-close-modal'))state.path.open=label;},true);
   document.addEventListener('click',async e=>{const el=e.target?.closest?.('[data-do]');if(!el)return;const handler=doHandlers[el.dataset.do];if(!handler)return;e.preventDefault();try{await handler(el);}catch(err){toast(err.message,true);}});
-  document.addEventListener('click',async e=>{const button=e.target.closest('[data-copy-password-link]');if(!button)return;const input=$('#generated-password-link');if(!input)return;try{await navigator.clipboard.writeText(input.value);toast('Link copiado.');}catch{input.select();document.execCommand('copy');toast('Link copiado.');}});  document.addEventListener('click',async e=>{const reset=e.target.closest('#reset-brand-logo');if(!reset)return;reset.disabled=true;try{await api(`/api/settings/login-logo?unit_id=${encodeURIComponent(state.unit.id)}`,{method:'DELETE'});refreshBrandLogo();toast('Logo original do sistema restaurada.');await renderSettings();}catch(err){toast(err.message,true);}finally{reset.disabled=false;}});
+  document.addEventListener('click',async e=>{
+    const button=e.target.closest('[data-copy-password-link]');
+    if(!button||button.disabled)return;
+    const input=button.closest('.form-stack').querySelector('#generated-password-link');
+    button.disabled=true;
+    try{
+      if(!(Date.now()<Number(button.dataset.renewAfter))){
+        const result=await post(button.dataset.linkEndpoint,{});
+        input.value=new URL(result.link,location.origin).href;
+        button.dataset.renewAfter=Date.parse(result.renew_after);
+      }
+      try{await navigator.clipboard.writeText(input.value);}
+      catch{
+        input.select();
+        if(!document.execCommand('copy'))throw new Error('Selecione e copie o link exibido.');
+      }
+      toast('Link copiado.');
+    }catch(err){toast(err.message,true);}finally{button.disabled=false;}
+  });
+  document.addEventListener('click',async e=>{const reset=e.target.closest('#reset-brand-logo');if(!reset)return;reset.disabled=true;try{await api(`/api/settings/login-logo?unit_id=${encodeURIComponent(state.unit.id)}`,{method:'DELETE'});refreshBrandLogo();toast('Logo original do sistema restaurada.');await renderSettings();}catch(err){toast(err.message,true);}finally{reset.disabled=false;}});
   async function logout(){
     if(state.loggingOut)return;
     state.loggingOut=true;
@@ -1457,7 +1597,7 @@
   }
   document.addEventListener('click',e=>{const colorMode=e.target.closest?.('[data-color-mode]');if(colorMode)toggleColorMode(colorMode);if(e.target.closest?.('[data-account-zoom]'))showZoomSettings();if(e.target.closest?.('#logout-button,#logout-button-top,#mobile-logout')){logout();}if(e.target.id==='menu-toggle'){const open=$('#sidebar').classList.toggle('open');e.target.setAttribute('aria-expanded',String(open));}if(e.target.id==='sidebar-collapse'){const collapsed=document.body.classList.toggle('sidebar-collapsed');try{localStorage.setItem(sidebarPreferenceKey(),String(collapsed));}catch{}document.querySelectorAll('#sidebar-collapse').forEach(button=>{button.setAttribute('aria-expanded',String(!collapsed));button.setAttribute('aria-label',collapsed?'Expandir navegação':'Recolher navegação');button.title=collapsed?'Expandir navegação':'Recolher navegação';});}if($('#sidebar').classList.contains('open')&&!e.target.closest('#sidebar')&&e.target.id!=='menu-toggle'){ $('#sidebar').classList.remove('open');$('#menu-toggle').setAttribute('aria-expanded','false');}});
   async function initializeSession(){try{const me=await api('/api/auth/me');state.user=me.user;state.csrf=me.csrf;if(me.user.mustChangePassword){showPasswordChange();return;}state.units=me.units;state.unit=me.units.find(unit=>unit.id===new URLSearchParams(location.search).get('unit_id'))||me.units[0];showApp();const previewMode=document.body.dataset.previewMode==='true',requestedPage=new URLSearchParams(location.search).get('page');let rememberedPage='';try{rememberedPage=sessionStorage.getItem(rememberedPageKey)||''}catch{}try{const savedScope=sessionStorage.getItem('villaCruzExpenseScope')||'all',normalizedScope=savedScope.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');state.expenseScope=['all','objects','despesas'].includes(savedScope)?savedScope:['insumos','descartaveis','limpeza'].includes(normalizedScope)?'objects':['manutencao','utensilios','investimento'].includes(normalizedScope)?'despesas':'all';sessionStorage.setItem('villaCruzExpenseScope',state.expenseScope)}catch{}const validPages=['overview','pending','sales','breakages','attachments','expenses','cash','banks','flow','reconciliation','dre','reports','report-all','import','audit','users','settings'],restorePage=requestedPage||rememberedPage;setPage(previewMode&&validPages.includes(requestedPage)?requestedPage:validPages.includes(restorePage)?restorePage:'overview');}catch(e){showLogin();}}
-  async function start(){try{await getCsrf();const token=new URLSearchParams(location.search).get('password_token');if(token){history.replaceState({},'',location.pathname);showPasswordReset(token);return;}await initializeSession();}catch{showLogin();}}
+  async function start(){try{await getCsrf();const token=new URLSearchParams(location.search).get('password_token');if(token){showPasswordReset(token);return;}await initializeSession();}catch{showLogin();}}
   window.addEventListener('resize',()=>{
     closeContextMenu();
     closeExcelFilterMenu();

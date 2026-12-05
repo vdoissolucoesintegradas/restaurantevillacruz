@@ -486,11 +486,11 @@ html[data-theme="light"] {
 }
 
 html[data-theme="light"] .sidebar :is(.brand-name, .brand-caption, .sidebar-collapse, .nav-item, .nav-label, .nav-group-toggle, .nav-subgroup-toggle, .profile-text, .profile-text small, .version-label),
-html[data-theme="light"] .sidebar .nav-group > .nav-item .nav-icon {
+html[data-theme="light"] .sidebar :is(.nav-group, .nav-notes-group) > .nav-item .nav-icon {
   color: var(--theme-nav-muted) !important;
 }
 
-html[data-theme="light"] .sidebar :is(.nav-group-toggle, .nav-subgroup-toggle, .nav-group > .nav-item) {
+html[data-theme="light"] .sidebar :is(.nav-group-toggle, .nav-subgroup-toggle, :is(.nav-group, .nav-notes-group) > .nav-item) {
   background: transparent !important;
   border-color: transparent !important;
   box-shadow: none;
@@ -1212,14 +1212,37 @@ html[data-theme] #page-content .table-wrap td {
   grid-column: 1 / -1;
 }
 
-#expense-form > details[open] {
-  padding: var(--space-3);
-  border: 1px solid var(--theme-border);
-  border-radius: var(--villa-radius);
+#expense-form :is(.expense-invoice-header, .expense-category-grid) {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
 }
+#expense-form :is(.expense-invoice-key, .expense-category-grid > div) {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+#expense-form .expense-invoice-key > .form-span-2 { grid-column: 1; }
+#expense-form .expense-invoice-key > label { font-weight: 700; }
+#expense-form .expense-invoice-key > input { min-width: 0; width: 100%; }
+#expense-form :is([data-action="lookup-invoice"], .launch-responsible-field .button) { white-space: normal; }
+#expense-form .expense-invoice-header .launch-responsible-field { grid-column: auto; min-width: 0; }
+#expense-form [data-product-total]:not([hidden]) { display: block; }
 
-#expense-form > details[open] > .form-grid {
-  margin-block-start: var(--space-3);
+@container villa-expense (min-width: 620px) {
+  #expense-form :is(.expense-invoice-header, .expense-category-grid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #expense-form .expense-invoice-key { grid-template-columns: minmax(0, 1fr) auto; }
+  #expense-form .expense-invoice-key > .form-span-2 { grid-column: 1 / -1; }
+}
+@container villa-expense (max-width: 400px) {
+  .modal.entry-modal #expense-form .expense-invoice-header .launch-responsible-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 #expense-form .expense-settlement > .form-grid {
@@ -1232,4 +1255,74 @@ html[data-theme] #page-content .table-wrap td {
 
 #expense-form .launch-responsible-field .button {
   min-block-size: var(--villa-control-height);
+}
+
+.modal.entry-modal #expense-form [data-boleto-schedule] > .form-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.modal.entry-modal #expense-form [data-boleto-dates] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+}
+
+/* Submenus de Lançamento de notas */
+html[data-theme] .sidebar #navigation .nav-item.expense-subitem {
+  --expense-nav-color: #a1f7de;
+  box-sizing: border-box;
+  width: calc(100% - 27px);
+  min-height: 26px;
+  height: auto !important;
+  margin: 1px 4px 1px 23px !important;
+  padding: 4px 7px !important;
+  gap: 6px;
+  border-radius: 5px;
+  font-size: 10px !important;
+  line-height: 1.2;
+}
+
+html[data-theme] .sidebar #navigation .expense-subitem[data-expense-scope="despesas"] {
+  --expense-nav-color: #ffe09a;
+}
+
+html[data-theme] .sidebar #navigation .expense-subitem :is(.nav-text, .nav-icon) {
+  color: var(--expense-nav-color) !important;
+}
+
+html[data-theme] .sidebar #navigation .nav-item.expense-subitem.active {
+  box-shadow: inset 2px 0 0 var(--expense-nav-color) !important;
+}
+
+@media (min-width: 768px) {
+  html[data-theme] body.sidebar-collapsed .sidebar #navigation .nav-item.expense-subitem {
+    width: 40px;
+    margin: 1px auto !important;
+    padding: 0 !important;
+  }
+}
+
+@media (max-width: 767px) {
+  html[data-theme] .sidebar #navigation .nav-item.expense-subitem {
+    min-height: 32px;
+  }
+}
+
+#navigation .nav-notes-children {
+  margin-inline: 25px 6px;
+  padding-inline-start: 7px;
+  border-inline-start: 1px solid #ffffff65;
+}
+html[data-theme] .sidebar #navigation .nav-notes-children .expense-subitem {
+  width: 100%;
+  margin: 1px 0 !important;
+}
+@media (min-width: 768px) {
+  body.sidebar-collapsed #navigation .nav-notes-children {
+    margin-inline: 0;
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+  html[data-theme] body.sidebar-collapsed .sidebar #navigation .nav-notes-children .expense-subitem {
+    width: 40px;
+    margin: 1px auto !important;
+  }
 }

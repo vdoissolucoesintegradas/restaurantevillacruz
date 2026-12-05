@@ -95,7 +95,7 @@ async function launchApp({ role = 'owner', now = '2026-10-15T15:00:00Z', sales =
     else throw new Error(`Endpoint inesperado no teste: ${url}`);
     return { status: 200, ok: true, headers: { get: () => 'application/json' }, json: async () => data };
   };
-  vm.runInNewContext(appSource, { document, fetch, Headers, Intl, BigInt, Date: now ? FixedDate : Date, URLSearchParams, setTimeout, console, location: { search: '' }, window: {} });
+  vm.runInNewContext(appSource, { document, fetch, Headers, Intl, BigInt, Date: now ? FixedDate : Date, URLSearchParams, setTimeout, console, location: { search: '' }, window: { addEventListener() {} } });
   for (let attempt = 0; attempt < 20 && !byId('page-content').innerHTML.includes('Ações do dia'); attempt++) {
     await new Promise(resolve => setTimeout(resolve, 0));
   }
