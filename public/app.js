@@ -1012,15 +1012,14 @@
     source.addEventListener('change',update);bindCashOpeningShortcut(form,source,cash,update);form.elements.payment_method?.addEventListener('change',()=>{const option=form.elements.payment_method.selectedOptions[0],methodAccount=option?.dataset.bank;if(source.value==='bank'&&methodAccount&&accounts.some(a=>a.id===methodAccount&&a.active))bank.value=methodAccount;});update();
   }
   const responsibleTargets = new WeakMap();
-  async function bindLaunchResponsible(form, sale, required=true, rows, buyer=false, selected=""){
+  async function bindLaunchResponsible(form, sale, required=true, rows, selected=""){
     const field=document.createElement('div');
     field.className='form-span-2 launch-responsible-field';
-    const manager=!buyer&&['cash-open-form','cash-movement-form'].includes(form.id);
-    const label=buyer?'Comprador':manager?'Gerente responsável':'Responsável';
-    const name=buyer?'buyer_id':'launch_responsible_id';
-    const note=form.id==='expense-form'&&!buyer;
-    const mayRegister=note?(can('expenses.create')||can('expenses.edit')):buyer?(can('expenses.create')||can('expenses.edit')):can('cash.move');
-    field.innerHTML='<label>'+label+'<select name="'+name+'"><option value="">Selecione</option></select></label>'+(mayRegister?'<button type="button" class="button secondary" data-do="launch-responsible-new">+ Cadastrar '+label.toLowerCase()+'</button>':'');
+    const manager=['cash-open-form','cash-movement-form'].includes(form.id);
+    const label=manager?'Gerente responsável':'Responsável';
+    const note=form.id==='expense-form';
+    const mayRegister=note?(can('expenses.create')||can('expenses.edit')):can('cash.move');
+    field.innerHTML='<label>'+label+'<select name="launch_responsible_id"><option value="">Selecione</option></select></label>'+(mayRegister?'<button type="button" class="button secondary" data-do="launch-responsible-new">+ Cadastrar '+label.toLowerCase()+'</button>':'');
     const select=field.querySelector('select');
     select.required=required;
     const old=form.elements.responsible?.closest('label');
@@ -1028,7 +1027,6 @@
     else if(note){field.classList.remove('form-span-2');form.querySelector('[data-invoice-lookup]').append(field);}
     else form.querySelector('.form-actions').before(field);
     rows??=await api(U('/api/launch-responsibles'));
-    if(buyer)rows=rows.filter(row=>row.job_role.toLowerCase()==='comprador');
     if(manager)rows=rows.filter(row=>row.job_role.trim().toLowerCase()==='gerente');
     if(manager&&rows.length===1)selected=rows[0].id;
     if(note&&!sale)selected=rows.find(row=>row.name.trim().toLowerCase()==='caio'&&row.job_role.trim().toLowerCase()==='gerente')?.id||'';
@@ -1038,11 +1036,10 @@
   }
   doHandlers['launch-responsible-new']=button=>{
     const select=button.closest('.launch-responsible-field').querySelector('select');
-    const buyer=select.name==='buyer_id',label=buyer?'comprador':'responsável';
     const manager=select.closest('form')?.id.startsWith('cash-');
-    const phone=select.closest('form')?.id==='expense-form'&&!buyer?'<label>Telefone<input name="phone" type="tel" maxlength="40" autocomplete="tel"></label>':'';
-    const role=manager?'<input name="job_role" type="hidden" value="Gerente">':buyer?'<input name="job_role" type="hidden" value="Comprador">':'<label>Cargo / função<input name="job_role" maxlength="120" required></label>';
-    openModal('Cadastrar '+label, '<form id="launch-responsible-form" class="form-grid"><label>Nome<input name="name" maxlength="160" required></label>'+role+phone+'<div class="form-actions"><button class="button primary">Salvar '+label+'</button></div></form>',{className:'entry-modal'});
+    const phone=select.closest('form')?.id==='expense-form'?'<label>Telefone<input name="phone" type="tel" maxlength="40" autocomplete="tel"></label>':'';
+    const role=manager?'<input name="job_role" type="hidden" value="Gerente">':'<label>Cargo / função<input name="job_role" maxlength="120" required></label>';
+    openModal('Cadastrar responsável', '<form id="launch-responsible-form" class="form-grid"><label>Nome<input name="name" maxlength="160" required></label>'+role+phone+'<div class="form-actions"><button class="button primary">Salvar responsável</button></div></form>',{className:'entry-modal'});
     responsibleTargets.set($('#launch-responsible-form'),select);
   };
   function bindInvoiceConsumption(form){
@@ -1163,8 +1160,7 @@
     }
     if(!editing)bindExpenseSettlement(form,accounts,cash);
     const person=editing&&people.find(row=>row.name===e.responsible_name&&row.job_role===e.responsible_role);
-    await bindLaunchResponsible(form,editing?e:null,!editing,people,false,person?.id||'');
-    await bindLaunchResponsible(form,null,false,people,true,e?.buyer_id||'');
+    await bindLaunchResponsible(form,editing?e:null,!editing,people,person?.id||'');
     bindInvoiceConsumption(form);
     bindExpenseDueStatus(form);
     bindExpensePaymentOptions(form,methods,editing?e:null);
