@@ -831,6 +831,24 @@ html[data-theme="dark"] .sidebar .nav-group[open] > .nav-group-toggle {
   color: var(--theme-text, var(--ink));
   font: inherit;
 }
+.payment-method-settings { grid-column: 1 / -1; min-width: 0; }
+.payment-method-settings .payment-method-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.payment-method-settings .table-wrap { max-width: 100%; overflow-x: auto; }
+.payment-method-settings td:last-child { min-width: 150px; }
+.launch-responsible-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.responsible-catalog-toggle {
+  padding-inline: 10px;
+  font-size: 16px;
+}
+[data-responsible-catalog] .table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
 @media (max-width: 560px) {
   .modal.entry-modal .launch-responsible-field {
     grid-template-columns: minmax(0, 1fr);
@@ -1154,8 +1172,7 @@ html[data-theme] #page-content .table-wrap td {
     grid-column: span 3;
   }
 
-  #expense-form > label:has([name=document_number], [name=due_date],
-    [name=payment_terms], [name=installment_count], [name=payment_method]) {
+  #expense-form > label:has([name=document_number], [name=due_date]) {
     grid-column: span 4;
   }
 
@@ -1249,6 +1266,26 @@ html[data-theme] #page-content .table-wrap td {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
 }
 
+.modal.entry-modal #expense-form .expense-payment-fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container villa-expense (min-width: 400px) {
+  .modal.entry-modal #expense-form .expense-payment-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container villa-expense (min-width: 620px) {
+  .modal.entry-modal #expense-form .expense-payment-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .modal.entry-modal #expense-form .expense-payment-fields:has([name=settlement_source]) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 #expense-form .expense-settlement > .form-grid > :is([data-settlement-bank], .help-text) {
   grid-column: 1 / -1;
 }
@@ -1261,8 +1298,25 @@ html[data-theme] #page-content .table-wrap td {
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* Parcelas: o par "vencimento | valor" nunca se separa (4, 2 ou 1 coluna). */
 .modal.entry-modal #expense-form [data-boleto-dates] {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.modal.entry-modal #expense-form [data-boleto-dates] .installment-sum {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 767px) {
+  .modal.entry-modal #expense-form [data-boleto-dates] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .modal.entry-modal #expense-form [data-boleto-dates] {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Submenus de Lançamento de notas */
@@ -1371,5 +1425,132 @@ html[data-theme] .sidebar #navigation .nav-item.expense-subitem.active {
 @media (max-width: 767px) {
   html[data-theme] .sidebar #navigation .nav-item.expense-subitem {
     min-height: 32px;
+  }
+}
+
+
+/* A listagem de notas usa toda a largura disponível, sem ampliar a página. */
+html[data-theme] .page-wrap:has(.expense-overview-table) {
+  max-width: none;
+  padding-inline: 10px;
+}
+#page-content .expense-overview-table,
+#page-content .expense-overview-table .table-wrap {
+  min-width: 0;
+  max-width: 100%;
+}
+#page-content .expense-overview-table .table-wrap {
+  overflow-x: auto;
+}
+#page-content .expense-overview-table table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+html[data-theme] #page-content .expense-overview-table .table-wrap :is(th, td) {
+  padding-inline: 6px;
+}
+html[data-theme] #page-content .expense-overview-table .table-wrap th.excel-filter-heading {
+  padding-inline-end: 24px !important;
+  white-space: normal;
+  line-height: 1.2;
+}
+#page-content .expense-overview-table td {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 767px) {
+  html[data-theme] .page-wrap:has(.expense-overview-table) { padding-inline: 10px; }
+  #page-content .expense-overview-table .expense-table-toolbar { align-items: flex-start; }
+  #page-content .expense-overview-table .section-head-tools { min-width: 0; flex-wrap: wrap; }
+}
+
+/* Distribuir as onze colunas de notas sem largura minima no desktop. */
+#page-content .expense-overview-table th:nth-child(1) { width: 7%; }
+#page-content .expense-overview-table th:nth-child(2) { width: 11%; }
+#page-content .expense-overview-table th:nth-child(3) { width: 9%; }
+#page-content .expense-overview-table th:nth-child(4) { width: 8%; }
+#page-content .expense-overview-table th:nth-child(5) { width: 8%; }
+#page-content .expense-overview-table th:nth-child(6) { width: 17%; }
+#page-content .expense-overview-table th:nth-child(7) { width: 11%; }
+#page-content .expense-overview-table th:nth-child(8) { width: 10%; }
+#page-content .expense-overview-table th:nth-child(9) { width: 7%; }
+#page-content .expense-overview-table th:nth-child(10) { width: 8%; }
+#page-content .expense-overview-table th:nth-child(11) { width: 4%; }
+#page-content .expense-overview-table :is(.button, .badge, .money) {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: normal;
+}
+#page-content .expense-overview-table td .button { padding-inline: 4px; }
+#page-content .expense-overview-table th { overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  #page-content .expense-overview-table table { min-width: 850px; }
+}
+
+#page-content .expense-overview-table td:last-child { padding-inline: 0; }
+#page-content .expense-overview-table td:last-child button { max-width: 100%; }
+
+#page-content .expense-overview-table .row-menu { min-width: 0; width: 100%; padding-inline: 0; }
+
+#page-content .expense-overview-table .row-menu { min-width: 0 !important; width: 100% !important; }
+
+@media (min-width: 768px) and (max-width: 1200px) {
+  body:has(.expense-overview-table):not(.sidebar-collapsed) .sidebar { width: 190px; }
+  body:has(.expense-overview-table):not(.sidebar-collapsed) .main-content { margin-left: 190px; }
+  body:has(.expense-overview-table):not(.sidebar-collapsed) .app-topbar { left: 190px; }
+}
+#page-content .expense-overview-table :is(.button, .badge, .money) { overflow-wrap: anywhere; }
+
+@media (max-width: 600px) {
+  #page-content #dish-waste-form.form-grid { grid-template-columns: minmax(0, 1fr); }
+  #page-content #dish-waste-form > * { grid-column: 1 / -1; min-width: 0; }
+}
+
+/* Cadastro de responsáveis no celular: cada pessoa vira um cartão, com Editar e Excluir sempre visíveis. */
+@media (max-width: 560px) {
+  [data-responsible-catalog] table,
+  [data-responsible-catalog] tbody,
+  [data-responsible-catalog] td {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  [data-responsible-catalog] thead {
+    display: none;
+  }
+
+  [data-responsible-catalog] tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 10px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line, rgba(120, 130, 125, .25));
+  }
+
+  .modal [data-responsible-catalog] tbody td {
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: none;
+  }
+
+  [data-responsible-catalog] tbody td:nth-child(1) {
+    font-weight: 700;
+  }
+
+  [data-responsible-catalog] tbody td:nth-child(3) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  [data-responsible-catalog] tbody td:nth-child(4) {
+    grid-column: 1 / -1;
+  }
+
+  [data-responsible-catalog] .launch-responsible-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
   }
 }
