@@ -1,0 +1,2 @@
+UPDATE launch_responsibles SET active=false,deleted_at=now() WHERE unit_id IN (SELECT id FROM business_units WHERE lower(name) LIKE '%villa%cruz%') AND NOT (lower(trim(name)) IN ('caio','caio saldanha') AND lower(trim(job_role))='gerente');
+UPDATE launch_responsibles SET name='Caio Saldanha',job_role='Gerente',active=true,deleted_at=NULL WHERE lower(trim(name))='caio' AND lower(trim(job_role))='gerente' AND unit_id IN (SELECT id FROM business_units WHERE lower(name) LIKE '%villa%cruz%');
