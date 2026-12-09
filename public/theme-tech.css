@@ -1177,3 +1177,8 @@ html[data-theme] .page-wrap #page-content > .mini-kpis .mini-kpi {
 html[data-theme] .page-wrap #page-content > .mini-kpis .mini-kpi strong {
   white-space: normal;
 }
+
+/* Notas: soma das parcelas editáveis */
+.installment-sum{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 10px;border:1px solid rgba(120,130,125,.35);border-radius:8px;font-size:12px;line-height:1.45}
+.installment-sum[hidden]{display:none}
+.installment-sum .button{margin-left:auto}

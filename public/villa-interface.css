@@ -1554,3 +1554,93 @@ html[data-theme] #page-content .expense-overview-table .table-wrap th.excel-filt
     gap: 8px;
   }
 }
+/* Readable shared layout: actions keep whole words and tables scroll locally. */
+html[data-theme] #page-content .card { min-width: 0; }
+html[data-theme] #page-content :is(.section-head,.table-toolbar,.heading-actions,.form-actions) { gap: 12px; flex-wrap: wrap; }
+html[data-theme] #page-content :is(.button,.badge), html[data-theme] .modal .button {
+  word-break: normal; overflow-wrap: normal; white-space: normal;
+  flex-shrink: 0; line-height: 1.35;
+}
+html[data-theme] #page-content .button, html[data-theme] .modal .button { min-height: 36px; padding: 8px 12px; font-size: 12px; }
+html[data-theme] #page-content .table-wrap { max-width: 100%; overflow-x: auto; }
+html[data-theme] #page-content .table-wrap :is(th,td) { word-break: normal; overflow-wrap: break-word; font-size: 12px; padding: 10px 12px; line-height: 1.45; }
+html[data-theme] #page-content .table-wrap th { font-size: 11px; }
+html[data-theme] #page-content .table-wrap td:has(.button) { min-width: 140px; }
+html[data-theme] #page-content .table-wrap .button { width: auto; max-width: none; white-space: nowrap; }
+html[data-theme] #page-content .payment-method-settings { grid-column: 1 / -1; }
+html[data-theme] #page-content .payment-method-settings table { table-layout: auto; min-width: 720px; }
+html[data-theme] #page-content .payment-method-settings :is(th,td) { width: auto; }
+html[data-theme] #page-content .payment-method-settings :is(th,td):last-child { width: 190px; min-width: 190px; }
+html[data-theme] #page-content .payment-method-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+html[data-theme] #page-content .expense-overview-table table { table-layout: auto; min-width: 1080px; }
+html[data-theme] #page-content .expense-overview-table th { width: auto; }
+html[data-theme] :is(.form-grid,.form-stack) label { min-width: 0; line-height: 1.45; }
+html[data-theme] :is(.form-grid,.form-stack) :is(input,select,textarea) { min-width: 0; max-width: 100%; font-size: 13px; min-height: 38px; }
+html[data-theme] :is(.help-text,.hint) { line-height: 1.5; }
+@media (max-width: 560px) {
+ html[data-theme] #page-content .payment-method-settings table { min-width: 0; }
+ html[data-theme] #page-content .payment-method-settings tbody td { min-width: 0; width: 100% !important; }
+ html[data-theme] #page-content .payment-method-settings tbody td:last-child { grid-column: 1 / -1; }
+ html[data-theme] #page-content .payment-method-settings .button { min-height: 40px; }
+}
+html[data-theme] #page-content .page-heading { display: flex; flex-wrap: wrap; gap: 16px; }
+html[data-theme] #page-content .page-heading > * { min-width: 0; max-width: 100%; }
+html[data-theme] #page-content .heading-actions { display: flex; max-width: 100%; }
+html[data-theme] #page-content .heading-actions .button { max-width: 100%; }
+html[data-theme] #page-content :is(.period-filter-controls,.period-filter-card,.filter-bar,.filter-grid) { min-width: 0; max-width: 100%; }
+html[data-theme] #page-content :is(.period-filter-controls,.filter-bar,.filter-grid) > * { min-width: 0; max-width: 100%; }
+html[data-theme] #page-content :is(.period-filter-controls,.filter-bar,.filter-grid) .button { white-space: normal; max-width: 100%; min-width: 0; }
+@media (min-width: 561px) {
+ html[data-theme] #page-content .period-filter-controls { display:flex; flex-wrap:wrap; align-items:flex-end; }
+ html[data-theme] #page-content .period-filter-controls > * { flex: 1 1 150px; }
+}
+html[data-theme] #page-content .period-filter-card { display: block; }
+html[data-theme] #page-content .period-filter-controls { margin-top:12px; display:flex; flex-wrap:wrap; }
+html[data-theme] #page-content .period-filter-actions { display:flex; flex-wrap:wrap; gap:8px; min-width:0; max-width:100%; }
+html[data-theme] #page-content .period-filter-actions .button { flex:1 1 120px; min-width:0; max-width:100%; white-space:normal; }
+
+/* Read-only invoice details */
+.invoice-detail-link{font-weight:700;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.invoice-details,.invoice-detail-section{min-width:0;max-width:100%}.invoice-detail-section{margin-top:20px}.invoice-detail-section h3{margin:0 0 12px}.invoice-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0}.invoice-detail-grid>div{min-width:0}.invoice-detail-grid dt{font-size:.85em;color:var(--muted);margin-bottom:4px}.invoice-detail-grid dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}.invoice-detail-notes{margin-top:16px;padding:16px;border:2px solid #e9a321;border-left-width:6px;border-radius:10px;background:rgba(233,163,33,.13)}.invoice-detail-notes h3{margin:0 0 8px}.invoice-detail-notes p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.invoice-detail-modal a{overflow-wrap:anywhere}.invoice-detail-section .table-wrap{max-width:100%;overflow-x:auto}@media(max-width:600px){.invoice-detail-grid{grid-template-columns:minmax(0,1fr)}.invoice-detail-notes{padding:12px}}
+
+/* Unified loss entry: shared grid, compact controls and contained histories. */
+.loss-entry-panel{display:grid;gap:12px;min-width:0;margin-bottom:16px}
+.loss-entry-choice{display:flex;align-items:end;flex-wrap:wrap;gap:12px}
+.loss-entry-choice label{display:grid;gap:6px;flex:0 1 320px;min-width:0}
+.loss-entry-choice .hint{flex:1 1 240px;margin:0}
+.loss-entry-panel .card{margin:0;padding:16px;min-width:0}
+.loss-entry-panel [hidden]{display:none!important}
+.loss-entry-panel .form-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
+.loss-entry-panel label{min-width:0}
+.loss-entry-panel input,.loss-entry-panel select,.loss-entry-panel textarea{max-width:100%;min-width:0;width:100%;box-sizing:border-box}
+.loss-extra{min-width:0}.loss-extra summary,.loss-history>summary{cursor:pointer;font-weight:600;padding:12px 0;overflow-wrap:anywhere}
+.loss-extra[open]>div{margin-top:8px}
+.loss-history{min-width:0;margin:12px 0;border-top:1px solid var(--border-color,#dce3ec)}
+.loss-history>.card{margin:0}.loss-entry-panel .form-actions{grid-column:1/-1;margin-top:0}
+@media(max-width:1000px){.loss-entry-panel .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.loss-entry-panel .form-grid{grid-template-columns:minmax(0,1fr)}.loss-entry-panel .form-span-2{grid-column:1/-1}.loss-entry-panel .card{padding:12px}.loss-entry-panel .form-actions .button{width:100%}.loss-entry-choice label{flex-basis:100%}}
+
+/* Detailed access editor uses the shared modal and form grid. */
+.user-modal .perm-box{min-width:0}
+.user-modal .perm-toolbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.user-modal .perm-toolbar label{display:grid;gap:6px;min-width:0}
+.user-modal .perm-toolbar input,.user-modal .perm-toolbar select{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.user-modal .perm-presets,.user-modal .perm-head,.user-modal .perm-group-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.user-modal .perm-presets{margin-bottom:12px}.user-modal .perm-presets [role=status]{margin-left:auto;font-size:12px}
+.user-modal .perm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:48vh;overflow:auto;gap:12px;padding:2px}
+.user-modal .perm-group{min-width:0;padding:12px;border:1px solid var(--line,#dce3ec);border-radius:10px}
+.user-modal .perm-group>summary{display:flex;justify-content:space-between;gap:8px;align-items:center;cursor:pointer;overflow-wrap:anywhere}
+.user-modal .perm-group-tools{margin:12px 0}
+.user-modal .perm-item{display:flex;align-items:flex-start;gap:8px;padding:6px 0;overflow-wrap:anywhere;min-width:0}
+.user-modal .perm-item input{flex:0 0 16px;width:16px;height:16px;margin:2px 0 0}
+.user-modal .perm-item span{min-width:0}.user-modal [hidden]{display:none!important}
+@media(max-width:700px){.user-modal .perm-toolbar,.user-modal .perm-grid{grid-template-columns:minmax(0,1fr)}.user-modal .perm-presets [role=status]{margin-left:0;width:100%}.user-modal .perm-grid{max-height:none}.user-modal .perm-head .button{max-width:100%;white-space:normal}}
+
+#navigation .advanced-nav:not(.hidden){display:flex!important}
+html[data-theme] .user-modal .perm-item[hidden],html[data-theme] .user-modal .perm-group[hidden]{display:none!important}
+html[data-theme] .user-modal .perm-box{grid-column:1/-1!important;width:100%;max-width:100%}
+html[data-theme] .user-modal .perm-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));align-items:start}
+html[data-theme] .user-modal .form-actions{grid-column:1/-1;position:sticky;bottom:-20px;padding:12px 0;background:var(--theme-card,var(--card,#fff));z-index:3;border-top:1px solid var(--line,#dce3ec)}
+@media(max-width:700px){html[data-theme] .user-modal .perm-grid{grid-template-columns:minmax(0,1fr);max-height:42vh}html[data-theme] .user-modal .form-actions{bottom:-12px}}
+
+html[data-theme] .user-modal .perm-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:2px 12px;align-items:start}

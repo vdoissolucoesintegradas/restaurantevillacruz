@@ -7,3 +7,6 @@ uploads/
 *.log
 .DS_Store
 Thumbs.db
+
+# Rascunhos de verificação locais
+work/

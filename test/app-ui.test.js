@@ -16,6 +16,18 @@ function element() {
     classList: { toggle() {}, remove() {}, add() {} },
     addEventListener() {},
     insertAdjacentHTML(_where, html) { this.innerHTML += html; },
+    style: {},
+    attributes: {},
+    tHead: { rows: [{ cells: [] }] },
+    setAttribute(name, value) { this.attributes[name] = String(value); },
+    getAttribute(name) { return this.attributes[name] ?? null; },
+    removeAttribute(name) { delete this.attributes[name]; },
+    hasAttribute(name) { return name in this.attributes; },
+    toggleAttribute(name, force) { const on = force ?? !(name in this.attributes); if (on) this.attributes[name] = ''; else delete this.attributes[name]; return on; },
+    append() {},
+    appendChild(child) { return child; },
+    remove() {},
+    focus() {},
     closest() { return null; },
     querySelector() { return element(); },
     querySelectorAll() { return []; },
@@ -51,6 +63,7 @@ async function launchApp({ role = 'owner', now = '2026-10-15T15:00:00Z', sales =
   };
   const document = {
     body: { dataset: {}, classList: { toggle() {} } },
+    documentElement: element(),
     getElementById: byId,
     querySelector(selector) { return selector === '.settings-page-grid' ? byId('page-content') : byId(selector.replace(/^#/, '')); },
     querySelectorAll() { return []; },
@@ -65,6 +78,10 @@ async function launchApp({ role = 'owner', now = '2026-10-15T15:00:00Z', sales =
     let data;
     if (url === '/api/auth/csrf') data = { token: 'csrf-test' };
     else if (url === '/api/auth/me') data = { csrf: 'csrf-test', user: { name: 'Ana Gestora', role, roleLabel: 'Gestor', mustChangePassword: false, permissions: [...effectivePermissions(role, null)] }, units: [{ id: 'unit-1', name: 'Villa Cruz' }] };
+    else if (String(url).startsWith('/api/dashboard/tasks')) data=[];
+    else if (String(url).startsWith('/api/dashboard/series')) data=sales;
+    else if (String(url).startsWith('/api/dashboard/result')) data={gross_revenue_cents:'0',deductions_cents:'0',operating_result_cents:'0',expense_groups:{}};
+    else if (String(url).startsWith('/api/dashboard/forecast')) data={projected_sales_cents:'0',projected_outflow_cents:'0',projected_net_cents:'0',previous_sales_cents:'0',previous_outflow_cents:'0',previous_net_cents:'0'};
     else if (String(url).startsWith('/api/dashboard')) data = {
       sales: { amount: '0', target: '0', days: 0 }, sales_month: { amount: '0', days: 0 }, finance_visible: true,
       cash_cents: '0', payables_cents: '2750',
@@ -92,6 +109,10 @@ async function launchApp({ role = 'owner', now = '2026-10-15T15:00:00Z', sales =
     else if (String(url).startsWith('/api/categories')) data = [];
     else if (String(url).startsWith('/api/expense-natures')) data = [{ id: 'n1', name: 'Manutenção', expense_count: 2 }, { id: 'n2', name: 'Insumos', expense_count: 0 }];
     else if (String(url).startsWith('/api/settings')) data = {};
+    else if (String(url).startsWith('/api/waste/dishes')) data = [];
+    else if (String(url).startsWith('/api/waste/default-cost')) data = { unit_cost_cents: '0' };
+    else if (String(url).startsWith('/api/products')) data = [];
+    else if (String(url).startsWith('/api/launch-responsibles')) data = [];
     else throw new Error(`Endpoint inesperado no teste: ${url}`);
     return { status: 200, ok: true, headers: { get: () => 'application/json' }, json: async () => data };
   };
@@ -148,14 +169,14 @@ test('relatório de desperdício mostra o dia com o dia da semana', async () => 
     { data: '2026-10-11', produto: 'Tomate', lote: 'L1', unidade: 'kg', quantidade: '2', motivo: 'Vencido', responsavel: 'Ana' },
     { data: '2026-10-14', produto: 'Alface', lote: '', unidade: 'kg', quantidade: '1', motivo: 'Queda', responsavel: 'Caio' },
   ];
-  const single = await openPage(await launchApp({ reportRows: rows }), 'inventory-waste', 'Relatório de desperdício');
+  const single = await openPage(await launchApp({ role: 'operations', reportRows: rows }), 'inventory-waste', 'Quebras e desperdício');
   assert.match(single, /Dia 11 - dom/);
   assert.match(single, /Dia 14 - qua/);
   assert.match(single, /title="11\/10\/2026"/);
-  const multi = await openPage(await launchApp({ reportRows: [...rows, { ...rows[0], data: '2026-11-02' }] }), 'inventory-waste', 'Relatório de desperdício');
+  const multi = await openPage(await launchApp({ role: 'operations', reportRows: [...rows, { ...rows[0], data: '2026-11-02' }] }), 'inventory-waste', 'Quebras e desperdício');
   assert.match(multi, /Dia 11\/10 - dom/);
   assert.match(multi, /Dia 02\/11 - seg/);
-  const stamped = await openPage(await launchApp({ reportRows: [{ ...rows[0], data: '2026-10-12 01:30:00+00' }] }), 'inventory-waste', 'Relatório de desperdício');
+  const stamped = await openPage(await launchApp({ role: 'operations', reportRows: [{ ...rows[0], data: '2026-10-12 01:30:00+00' }] }), 'inventory-waste', 'Quebras e desperdício');
   assert.match(stamped, /Dia 11 - dom<small class="muted"> · 22:30<\/small>/);
 });
 
@@ -281,7 +302,7 @@ test('despesas: "Contas e notas" tem filtros de busca, status, categoria, nature
   assert.match(html, /id="expense-list-filters"/);
   for (const key of ['q', 'status', 'category', 'nature', 'date_field', 'from', 'to']) assert.match(html, new RegExp(`data-expense-filter="${key}"`));
   assert.equal((html.match(/data-expense-row/g) || []).length, 2, 'cada lançamento pode ser filtrado');
-  assert.match(html, /Últimos lançamentos primeiro/);
+  assert.match(html, /Mais recentes primeiro/);
   assert.match(html, /data-expense-filter-empty hidden/);
 });
 
